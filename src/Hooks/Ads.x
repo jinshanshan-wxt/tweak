@@ -152,6 +152,105 @@ static NSArray* FilteredSections(TFNItemsDataViewController* dataViewController,
 
 %end
 
+// MARK: - Immersive video feed
+
+// The vertical video player owns a separate Swift card list; its next-page
+// requests never pass through TFNItemsDataViewController. Remove promoted
+// cards from that list before UIKit asks the player to lay out new pages.
+static BOOL ImmersiveCardIsPromoted(id card) {
+    if (!card) return NO;
+
+    Class googleAdClass =
+        objc_getClass("_TtC14T1TwitterSwift36ImmersiveGoogleNativeAdCardViewModel");
+    if (googleAdClass && [card isKindOfClass:googleAdClass]) return YES;
+
+    Ivar statusItemIvar =
+        class_getInstanceVariable([card class], "statusItemViewModel");
+    id item = statusItemIvar ? object_getIvar(card, statusItemIvar) : nil;
+    return item && (StatusItemIsPromoted(item) ||
+                    ItemHasPromotedContent(item) || ScribeItemIsPromoted(item));
+}
+
+// Twitter 11.98 stores timelineCoordinator on T1ImmersiveViewControllerV2,
+// not on T1ImmersiveViewController. The coordinator's `items` is a Swift
+// [ImmersiveCardViewModelProtocol]: count at +16, then two-word existential
+// elements (object + witness table) at +32. Match the pinned class and validate
+// the layout before touching that version-specific storage.
+static void RemovePromotedImmersiveCards(id viewController) {
+    if (![BHTSettings boolForKey:@"hide_promoted"] || !viewController ||
+        ![NSThread isMainThread]) return;
+
+    Ivar coordinatorIvar =
+        class_getInstanceVariable([viewController class], "timelineCoordinator");
+    id coordinator = coordinatorIvar ? object_getIvar(viewController, coordinatorIvar) : nil;
+    Class coordinatorClass =
+        objc_getClass("_TtC14T1TwitterSwift28ImmersiveTimelineCoordinator");
+    if (!coordinatorClass || ![coordinator isKindOfClass:coordinatorClass]) return;
+
+    // The coordinator can retain its own SSP flag across subsequent page
+    // fetches even when the feature-switch layer has disabled immersive ads.
+    Ivar sspIvar = class_getInstanceVariable(coordinatorClass, "isSSPAdEnabled");
+    if (sspIvar && ivar_getOffset(sspIvar) >= 0 &&
+        (size_t)ivar_getOffset(sspIvar) < class_getInstanceSize(coordinatorClass)) {
+        *((uint8_t*)(__bridge void*)coordinator + ivar_getOffset(sspIvar)) = 0;
+    }
+
+    Ivar itemsIvar = class_getInstanceVariable(coordinatorClass, "items");
+    if (!itemsIvar || ivar_getOffset(itemsIvar) < 0 ||
+        (size_t)ivar_getOffset(itemsIvar) + sizeof(void*) >
+            class_getInstanceSize(coordinatorClass)) return;
+
+    uint8_t* buffer = *(uint8_t**)((uint8_t*)(__bridge void*)coordinator +
+                                   ivar_getOffset(itemsIvar));
+    if (!buffer) return;
+    int64_t* count = (int64_t*)(buffer + 16);
+    if (*count <= 0 || *count > 512) return;
+    void** elements = (void**)(buffer + 32);
+
+    int64_t first = 0;
+    while (first < *count &&
+           !ImmersiveCardIsPromoted((__bridge id)elements[first * 2])) first++;
+    if (first == *count) return;
+
+    static bool (*isUniquelyReferenced)(const void*);
+    static void (*unknownObjectRelease)(void*);
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        isUniquelyReferenced =
+            dlsym(RTLD_DEFAULT, "swift_isUniquelyReferenced_nonNull_native");
+        unknownObjectRelease = dlsym(RTLD_DEFAULT, "swift_unknownObjectRelease");
+    });
+    if (!isUniquelyReferenced || !unknownObjectRelease ||
+        !isUniquelyReferenced(buffer)) return;
+
+    int64_t kept = first;
+    for (int64_t i = first; i < *count; i++) {
+        void* card = elements[i * 2];
+        if (ImmersiveCardIsPromoted((__bridge id)card)) {
+            unknownObjectRelease(card);
+            continue;
+        }
+        elements[kept * 2] = card;
+        elements[kept * 2 + 1] = elements[i * 2 + 1];
+        kept++;
+    }
+    *count = kept;
+}
+
+%hook T1ImmersiveViewController
+- (void)viewWillLayoutSubviews {
+    RemovePromotedImmersiveCards(self);
+    %orig;
+}
+%end
+
+%hook T1ImmersiveViewControllerV2
+- (void)viewWillLayoutSubviews {
+    RemovePromotedImmersiveCards(self);
+    %orig;
+}
+%end
+
 %hook TFNTwitterStatus
 
 - (_Bool)isCardHidden {

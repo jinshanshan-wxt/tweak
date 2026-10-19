@@ -118,6 +118,15 @@ assert switches.index('NFBSidebarPreferenceForFeature(key)') < switches.index('@
 assert 'return ![BHTSettings boolForKey:@"hide_money_sidebar"]' in switches
 assert 'return NFBSidebarClaimPanels(panelIDs, hidden)' in switches
 assert 'DashPanelIDQuery = saved' in switches and '@finally' in switches
+ads = (root / 'src/Hooks/Ads.x').read_text()
+assert '%hook T1ImmersiveViewControllerV2' in ads
+assert 'class_getInstanceVariable([viewController class], "timelineCoordinator")' in ads
+assert 'class_getInstanceVariable(coordinatorClass, "isSSPAdEnabled")' in ads
+assert 'class_getInstanceVariable(coordinatorClass, "items")' in ads
+assert 'isUniquelyReferenced(buffer)' in ads and 'ImmersiveCardIsPromoted' in ads
+for pinned_name in (b'ImmersiveTimelineCoordinator', b'ImmersiveGoogleNativeAdCardViewModel',
+                    b'timelineCoordinator', b'statusItemViewModel', b'isSSPAdEnabled'):
+    assert pinned_name in binary, f'Missing 11.98 immersive layout marker: {pinned_name!r}'
 for key in ('hide_money_sidebar', 'hide_news_sidebar', 'hide_jobs_sidebar'):
     assert re.search(r'@"key": @"' + key + r'", @"default": @YES', registry)
 assert 'animateRevealWithCompletion' not in (root / 'src/Hooks/AppLifecycle.x').read_text()

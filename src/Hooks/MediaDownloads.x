@@ -411,8 +411,81 @@ static Class NFBVideoActionItemClass(void) {
     return itemClass;
 }
 
-// _t1_actionItemsForStatus:... is a category method on UIViewController, so the
-// hook has to land on the base class to cover every share/action sheet.
+// Read only Objective-C object getters, never Swift ivars or arbitrary KVC paths.
+static id NFBMediaObject(id object, SEL selector) {
+    Method method = object ? class_getInstanceMethod(object_getClass(object), selector) : NULL;
+    if (!method || method_getNumberOfArguments(method) != 2) return nil;
+    char result[8] = {0};
+    method_getReturnType(method, result, sizeof(result));
+    if (result[0] != '@') return nil;
+    return ((id (*)(id, SEL))objc_msgSend)(object, selector);
+}
+
+static void NFBCollectDownloadableMedia(id collection, NSMutableOrderedSet* result) {
+    if (![collection isKindOfClass:NSArray.class]) return;
+    Class mediaClass = objc_getClass("TFSTwitterEntityMedia");
+    for (TFSTwitterEntityMedia* media in collection) {
+        if (!mediaClass || ![media isKindOfClass:mediaClass] ||
+            (media.mediaType != 2 && media.mediaType != 3)) continue;
+        for (TFSTwitterEntityMediaVideoVariant* variant in media.videoInfo.variants) {
+            if (![variant.contentType isEqualToString:@"video/mp4"] &&
+                ![variant.contentType isEqualToString:@"application/x-mpegURL"]) continue;
+            NSURL* url = variant.url.length ? [NSURL URLWithString:variant.url] : nil;
+            if (url.host.length && [url.scheme.lowercaseString isEqualToString:@"https"]) {
+                [result addObject:media];
+                break;
+            }
+        }
+    }
+}
+
+static void NFBCollectStatusMedia(id status, NSMutableOrderedSet* result) {
+    id extended = NFBMediaObject(status, @selector(extendedEntities));
+    NFBCollectDownloadableMedia([extended isKindOfClass:NSArray.class]
+        ? extended : NFBMediaObject(extended, @selector(media)), result);
+    NFBCollectDownloadableMedia(NFBMediaObject(NFBMediaObject(status, @selector(entities)),
+                                              @selector(media)), result);
+}
+
+static NSArray* NFBDownloadableStatusMedia(id status) {
+    NSMutableOrderedSet* result = [NSMutableOrderedSet orderedSet];
+    NFBCollectStatusMedia(status, result);
+    if (!result.count) NFBCollectStatusMedia(NFBMediaObject(status, @selector(retweetedStatus)), result);
+    if (!result.count) NFBCollectStatusMedia(NFBMediaObject(status, @selector(quotedStatus)), result);
+    return result.array;
+}
+
+// Only append our own compatible action to lists rendered as TFNActionItems.
+static NSArray* NFBAddVideoDownloadAction(NSArray* origItems, NSArray* mediaEntities) {
+    if (![origItems isKindOfClass:NSArray.class] || !origItems.count || !mediaEntities.count) {
+        return origItems;
+    }
+    Class baseClass = objc_getClass("TFNActionItem");
+    Class itemClass = NFBVideoActionItemClass();
+    if (!baseClass || !itemClass) return origItems;
+    for (id item in origItems) {
+        if (![item isKindOfClass:baseClass] || [item isKindOfClass:itemClass]) return origItems;
+        if ([NFBMediaObject(item, @selector(actionIdentifier))
+                isEqual:@"com.twitter.activity.DownloadVideo"]) return origItems;
+    }
+    TFNActionItem* downloadItem = [(id)itemClass
+        actionItemWithTitle:[[BHTBundle sharedBundle] localizedStringForKey:@"DOWNLOAD_VIDEOS_TITLE"]
+                  imageName:@"arrow_down_circle_stroke"
+                     action:^{
+                         DownloadInlineButton* downloader = [DownloadInlineButton new];
+                         [downloader presentDownloadOptionsForMediaEntities:mediaEntities];
+                     }];
+    // Some versions implement the factory with a hard-coded base allocation.
+    if (object_getClass(downloadItem) == baseClass &&
+        class_getInstanceSize(baseClass) == class_getInstanceSize(itemClass)) {
+        object_setClass(downloadItem, itemClass);
+    }
+    if (![downloadItem respondsToSelector:@selector(enabled)]) return origItems;
+    NSMutableArray* newItems = [origItems mutableCopy];
+    [newItems insertObject:downloadItem atIndex:newItems.count - 1];
+    return newItems;
+}
+
 %hook UIViewController
 - (NSArray*)_t1_actionItemsForStatus:(__unsafe_unretained id)status
                              account:(__unsafe_unretained id)account
@@ -421,72 +494,133 @@ static Class NFBVideoActionItemClass(void) {
                               source:(__unsafe_unretained id)source
                              options:(NSUInteger)options
                      scribeComponent:(__unsafe_unretained id)scribeComponent
-                           doneBlock:(__unsafe_unretained id)doneBlock {
+                           doneBlock:(id __autoreleasing *)doneBlock {
+    // On 11.98 this is a pointer to the completion block (N^@?), not an object.
     NSArray* origItems = %orig;
+    if (![BHTSettings boolForKey:@"download_videos"]) return origItems;
+    return NFBAddVideoDownloadAction(origItems, NFBDownloadableStatusMedia(status));
+}
 
-    if (![BHTSettings boolForKey:@"download_videos"] ||
-        ![status respondsToSelector:@selector(entities)] ||
-        ![origItems isKindOfClass:NSArray.class] || origItems.count == 0) {
-        return origItems;
+- (NSArray*)t1_mediaActivityViewActionItemsForStatus:(id)status
+                                           account:(id)account
+                                             image:(id)image
+                                         mediaInfo:(id)mediaInfo
+                                       shortTitles:(BOOL)shortTitles
+                                        sourceView:(UIView*)sourceView {
+    NSArray* origItems = %orig;
+    if (![BHTSettings boolForKey:@"download_videos"]) return origItems;
+    // A selected photo must not download a sibling video from the same post.
+    id media = NFBMediaObject(mediaInfo, @selector(mediaEntity));
+    if (!media) return origItems;
+    NSMutableOrderedSet* result = [NSMutableOrderedSet orderedSet];
+    NFBCollectDownloadableMedia(@[media], result);
+    return NFBAddVideoDownloadAction(origItems, result.array);
+}
+%end
+
+// The immersive video "..." is a separate Swift settings controller. Use its
+// actual presenting player and current card, not the last URL played globally.
+static NSArray* NFBImmersiveSettingsMedia(UIViewController* controller, NSUInteger depth) {
+    if (!controller || depth == 0) return nil;
+    if ([controller isKindOfClass:objc_getClass("T1ImmersiveViewController")] ||
+        [controller isKindOfClass:objc_getClass("T1ImmersiveViewControllerV2")]) {
+        id card = NFBMediaObject(controller, @selector(getCurrentCardView));
+        return NFBDownloadableStatusMedia(NFBMediaObject(card, @selector(status)));
     }
-
-    // This legacy hook can also return newer action-model objects. Never mix
-    // TFNActionItem into a list whose elements use a different ABI.
-    for (id item in origItems) {
-        if (![item isKindOfClass:%c(TFNActionItem)]) return origItems;
+    if ([controller isKindOfClass:UINavigationController.class]) {
+        return NFBImmersiveSettingsMedia([(UINavigationController*)controller topViewController], depth - 1);
     }
+    if ([controller isKindOfClass:UITabBarController.class]) {
+        return NFBImmersiveSettingsMedia([(UITabBarController*)controller selectedViewController], depth - 1);
+    }
+    for (UIViewController* child in controller.childViewControllers.reverseObjectEnumerator) {
+        if (!child.isViewLoaded || !child.view.window || child.view.hidden) continue;
+        NSArray* media = NFBImmersiveSettingsMedia(child, depth - 1);
+        if (media.count) return media;
+    }
+    return nil;
+}
 
-    NSArray* mediaEntities = [[status entities] media];
-    // A mixed photo/video tweet can place only its first photo in entities.
-    // Prefer the complete extended media set when the model exposes it.
-    @try {
-        id extended = [status valueForKey:@"extendedEntities"];
-        NSArray* complete = [extended respondsToSelector:@selector(media)] ? [extended media] :
-                            ([extended isKindOfClass:NSArray.class] ? extended : nil);
-        if (complete.count > mediaEntities.count) mediaEntities = complete;
-    } @catch (__unused NSException* exception) {}
-    BOOL hasVideo = NO;
-    // mediaType 2 = GIF, 3 = video
-    for (TFSTwitterEntityMedia* media in mediaEntities) {
-        if ([media isKindOfClass:%c(TFSTwitterEntityMedia)] &&
-            (media.mediaType == 2 || media.mediaType == 3)) {
-            hasVideo = YES;
-            break;
+static NSArray* NFBMediaForImmersiveSheet(UIViewController* sheet) {
+    if (![BHTSettings boolForKey:@"download_videos"]) return nil;
+    NSArray* media = nil;
+    for (UIViewController* owner = sheet; owner && !media.count; owner = owner.parentViewController) {
+        media = NFBImmersiveSettingsMedia(owner.presentingViewController, 5);
+    }
+    return media;
+}
+
+static char NFBImmersiveDownloadRowKey;
+static char NFBImmersiveDownloadMediaKey;
+static const CGFloat NFBImmersiveDownloadRowHeight = 48;
+
+static void NFBUpdateImmersiveDownloadRow(UIViewController* sheet) {
+    if (!sheet.isViewLoaded) return;
+    NSArray* media = NFBMediaForImmersiveSheet(sheet);
+    objc_setAssociatedObject(sheet, &NFBImmersiveDownloadMediaKey, media, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    UIButton* existing = objc_getAssociatedObject(sheet, &NFBImmersiveDownloadRowKey);
+    UIEdgeInsets insets = sheet.additionalSafeAreaInsets;
+    if (!media.count) {
+        if (existing) {
+            [existing removeFromSuperview];
+            objc_setAssociatedObject(sheet, &NFBImmersiveDownloadRowKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+            insets.bottom -= NFBImmersiveDownloadRowHeight;
+            sheet.additionalSafeAreaInsets = insets;
         }
+        return;
     }
-    if (!hasVideo) {
-        return origItems;
-    }
+    if (existing) return;
 
-    static char downloaderKey;
-    DownloadInlineButton* downloader = objc_getAssociatedObject(self, &downloaderKey);
-    if (!downloader) {
-        downloader = [%c(DownloadInlineButton) new];
-        objc_setAssociatedObject(self, &downloaderKey, downloader, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-    }
+    // Keep the native Swift data source intact; reserve space for our row.
+    UIView* view = sheet.view;
+    UIButton* button = [UIButton buttonWithType:UIButtonTypeSystem];
+    [button setTitle:[[BHTBundle sharedBundle] localizedStringForKey:@"DOWNLOAD_VIDEOS_TITLE"]
+            forState:UIControlStateNormal];
+    [button setImage:[UIImage systemImageNamed:@"arrow.down.circle"] forState:UIControlStateNormal];
+    button.tintColor = UIColor.labelColor;
+    button.contentEdgeInsets = UIEdgeInsetsMake(0, 16, 0, 16);
+    button.titleEdgeInsets = UIEdgeInsetsMake(0, 12, 0, 0);
+    button.contentHorizontalAlignment = UIControlContentHorizontalAlignmentLeading;
+    button.backgroundColor = UIColor.secondarySystemBackgroundColor;
+    button.translatesAutoresizingMaskIntoConstraints = NO;
+    __weak UIViewController* weakSheet = sheet;
+    [button addAction:[UIAction actionWithHandler:^(__kindof UIAction* action) {
+        UIViewController* menu = weakSheet;
+        if (!menu || ![BHTSettings boolForKey:@"download_videos"]) return;
+        NSArray* selectedMedia = objc_getAssociatedObject(menu, &NFBImmersiveDownloadMediaKey);
+        if (!selectedMedia.count) return;
+        // Present the quality chooser from the visible settings sheet. No
+        // guessed dismissal or delayed tap that could target a different card.
+        DownloadInlineButton* downloader = [DownloadInlineButton new];
+        [downloader presentDownloadOptionsForMediaEntities:selectedMedia];
+    }] forControlEvents:UIControlEventTouchUpInside];
 
-    Class itemClass = NFBVideoActionItemClass();
-    if (!itemClass) return origItems;
-    TFNActionItem* downloadItem = [(id)itemClass
-        actionItemWithTitle:[[BHTBundle sharedBundle] localizedStringForKey:@"DOWNLOAD_VIDEOS_TITLE"]
-                  imageName:@"arrow_down_circle_stroke"
-                     action:^{
-                         [downloader presentDownloadOptionsForMediaEntities:mediaEntities];
-                     }];
+    insets.bottom += NFBImmersiveDownloadRowHeight;
+    sheet.additionalSafeAreaInsets = insets;
+    [view addSubview:button];
+    UILayoutGuide* safeArea = view.safeAreaLayoutGuide;
+    [NSLayoutConstraint activateConstraints:@[
+        [button.leadingAnchor constraintEqualToAnchor:safeArea.leadingAnchor],
+        [button.trailingAnchor constraintEqualToAnchor:safeArea.trailingAnchor],
+        [button.topAnchor constraintEqualToAnchor:safeArea.bottomAnchor],
+        [button.heightAnchor constraintEqualToConstant:NFBImmersiveDownloadRowHeight]
+    ]];
+    objc_setAssociatedObject(sheet, &NFBImmersiveDownloadRowKey, button, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+}
 
-    // Some versions implement the factory with a hard-coded base allocation.
-    // The subclass has no ivars, so it is layout-compatible with the base.
-    if (object_getClass(downloadItem) == %c(TFNActionItem) &&
-        class_getInstanceSize(object_getClass(downloadItem)) ==
-            class_getInstanceSize(itemClass)) {
-        object_setClass(downloadItem, itemClass);
-    }
-    if (![downloadItem respondsToSelector:@selector(enabled)]) return origItems;
-
-    NSMutableArray* newItems = origItems ? [origItems mutableCopy] : [NSMutableArray array];
-    NSUInteger insertIndex = newItems.count > 0 ? newItems.count - 1 : 0;
-    [newItems insertObject:downloadItem atIndex:insertIndex];
-    return newItems;
+%hook _TtC14T1TwitterSwift31ImmersiveSettingsViewController
+- (void)viewWillAppear:(BOOL)animated {
+    %orig;
+    NFBUpdateImmersiveDownloadRow(self);
+}
+- (void)viewDidAppear:(BOOL)animated {
+    %orig;
+    NFBUpdateImmersiveDownloadRow(self);
+}
+- (CGFloat)preferredHeightForModalSheetViewController:(id)modalSheet
+                        modalContentViewVisibleEdgeInsets:(UIEdgeInsets)insets {
+    CGFloat height = %orig;
+    return NFBMediaForImmersiveSheet(self).count ? height + NFBImmersiveDownloadRowHeight : height;
 }
 %end
 

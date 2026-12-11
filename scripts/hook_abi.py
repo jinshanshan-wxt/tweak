@@ -6,16 +6,18 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def abi_kind(type_name):
-    value = re.sub(r'__unsafe_unretained|__strong|__weak|_Nullable|_Nonnull', '', type_name)
+    value = re.sub(r'__unsafe_unretained|__autoreleasing|__strong|__weak|_Nullable|_Nonnull', '', type_name)
     value = re.sub(r'\s+', '', value)
     primitives = {'void': 'v', 'BOOL': 'boolean', '_Bool': 'boolean',
                   'NSInteger': 'q', 'NSUInteger': 'Q', 'longlong': 'q',
                   'unsignedlonglong': 'Q', 'unsignedint': 'I', 'CGFloat': 'd',
                   'double': 'd', 'UIFontWeight': 'd', 'UIAlertActionStyle': 'q',
                   'UIViewContentMode': 'q', 'SEL': ':', 'NSNotificationName': '@',
-                  'CGPoint': '{CGPoint=', 'CGSize': '{CGSize='}
+                  'CGPoint': '{CGPoint=', 'CGSize': '{CGSize=', 'UIEdgeInsets': '{UIEdgeInsets='}
     if value in primitives:
         return primitives[value]
+    if value == 'id*':
+        return '^@'
     if value.endswith('**'):
         return '^@'
     if value.startswith('id') or value.endswith('*') or '(^)' in value:

@@ -9,7 +9,7 @@ import sys
 import tempfile
 import zipfile
 from pathlib import Path
-from hook_abi import render as render_abi
+from hook_abi import manifest, render as render_abi
 
 root = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(root / 'branding'))
@@ -83,7 +83,31 @@ media_downloads = (root / 'src/Hooks/MediaDownloads.x').read_text()
 assert 'objc_allocateClassPair(baseClass, "NFBVideoDownloadActionItem", 0)' in media_downloads
 assert 'class_addMethod(itemClass, @selector(enabled)' in media_downloads
 assert 'return !((BOOL (*)(id, SEL))implementation)(item, isDisabled)' in media_downloads
-assert '![item isKindOfClass:%c(TFNActionItem)]' in media_downloads
+assert '![item isKindOfClass:baseClass] || [item isKindOfClass:itemClass]' in media_downloads
+assert 'com.twitter.activity.DownloadVideo' in media_downloads
+legacy_selector = '_t1_actionItemsForStatus:account:shareableEntity:entityURL:source:options:scribeComponent:doneBlock:'
+media_selector = 't1_mediaActivityViewActionItemsForStatus:account:image:mediaInfo:shortTitles:sourceView:'
+assert manifest()['UIViewController', '-', legacy_selector][1][-1] == '^@'
+# Read the method encodings from the checked base's relative method records,
+# not just the presence of similarly named selector strings.
+for record, expected_selector, expected_encoding in (
+    (0x140defc, legacy_selector, b'@80@0:8@16@24@32@40@48Q56@64N^@?72'),
+    (0x140e04c, media_selector, b'@60@0:8@16@24@32@40B48@52'),
+    (0x1412c28, 'preferredHeightForModalSheetViewController:modalContentViewVisibleEdgeInsets:',
+     b'd56@0:8@16{UIEdgeInsets=dddd}24'),
+):
+    selector_delta, encoding_delta = struct.unpack_from('<ii', binary, record)
+    selector_address = struct.unpack_from('<I', binary, record + selector_delta)[0]
+    encoding_address = record + 4 + encoding_delta
+    assert binary[selector_address:binary.index(b'\0', selector_address)] == expected_selector.encode()
+    assert binary[encoding_address:binary.index(b'\0', encoding_address)] == expected_encoding
+assert b'_TtC14T1TwitterSwift31ImmersiveSettingsViewController\0' in binary
+assert b'getCurrentCardView\0' in binary
+assert 'NFBMediaObject(mediaInfo, @selector(mediaEntity))' in media_downloads
+assert 'NFBMediaObject(controller, @selector(getCurrentCardView))' in media_downloads
+assert 'NFBMediaObject(card, @selector(status))' in media_downloads
+assert 'NFBImmersiveDownloadRowHeight' in media_downloads
+assert 'objc_getAssociatedObject(menu, &NFBImmersiveDownloadMediaKey)' in media_downloads
 assert '+ (BOOL)enabled { return YES; }' in media_downloads
 assert '- (BOOL)enabled { return [super isEnabled]; }' in media_downloads
 launch = (root / 'src/Hooks/Launch.x').read_text()

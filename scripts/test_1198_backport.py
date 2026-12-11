@@ -93,8 +93,10 @@ assert manifest()['UIViewController', '-', legacy_selector][1][-1] == '^@'
 for record, expected_selector, expected_encoding in (
     (0x140defc, legacy_selector, b'@80@0:8@16@24@32@40@48Q56@64N^@?72'),
     (0x140e04c, media_selector, b'@60@0:8@16@24@32@40B48@52'),
-    (0x1412c28, 'preferredHeightForModalSheetViewController:modalContentViewVisibleEdgeInsets:',
-     b'd56@0:8@16{UIEdgeInsets=dddd}24'),
+    (0x13990d8, 'dataViewController:tableViewHeightForItem:withOptions:atIndexPath:', b'd48@0:8@16@24@32@40'),
+    (0x13990e4, 'dataViewController:tableViewCellForItem:withOptions:atIndexPath:', b'@48@0:8@16@24@32@40'),
+    (0x13990f0, 'dataViewController:shouldHighlightItem:withOptions:atIndexPath:', b'B48@0:8@16@24@32@40'),
+    (0x13990fc, 'dataViewController:didSelectItem:withOptions:atIndexPath:', b'v48@0:8@16@24@32@40'),
 ):
     selector_delta, encoding_delta = struct.unpack_from('<ii', binary, record)
     selector_address = struct.unpack_from('<I', binary, record + selector_delta)[0]
@@ -106,8 +108,12 @@ assert b'getCurrentCardView\0' in binary
 assert 'NFBMediaObject(mediaInfo, @selector(mediaEntity))' in media_downloads
 assert 'NFBMediaObject(controller, @selector(getCurrentCardView))' in media_downloads
 assert 'NFBMediaObject(card, @selector(status))' in media_downloads
-assert 'NFBImmersiveDownloadRowHeight' in media_downloads
-assert 'objc_getAssociatedObject(menu, &NFBImmersiveDownloadMediaKey)' in media_downloads
+assert binary[0x144b540:0x144b550] == b'incoming_stroke\xef'
+assert binary[0x144b530:0x144b540] == b'column_stroke\0\0\xed'
+assert 'NFBImmersiveDownloadSections(sections,' in media_downloads
+assert 'useDataViewAdapter:adapter forItemsOfClass:NFBImmersiveDownloadItem.class' in media_downloads
+assert 'additionalSafeAreaInsets' not in media_downloads
+assert 'preferredHeightForModalSheetViewController:' not in media_downloads
 assert '+ (BOOL)enabled { return YES; }' in media_downloads
 assert '- (BOOL)enabled { return [super isEnabled]; }' in media_downloads
 launch = (root / 'src/Hooks/Launch.x').read_text()
@@ -190,6 +196,11 @@ with tempfile.TemporaryDirectory(prefix='nfb-runtime-test-') as temp:
                     '-I' + str(root / 'src'), str(root / 'src/Core/NFBSidebarPolicy.m'),
                     str(root / 'tests/sidebar_policy.m'), '-o', sidebar_executable], check=True)
     subprocess.run([sidebar_executable], check=True)
+    menu_executable = str(Path(temp) / 'immersive-menu-test')
+    subprocess.run(['xcrun', 'clang', '-fobjc-arc', '-framework', 'Foundation',
+                    '-I' + str(root / 'src'), str(root / 'src/Download/NFBImmersiveDownloadMenu.m'),
+                    str(root / 'tests/immersive_download_menu.m'), '-o', menu_executable], check=True)
+    subprocess.run([menu_executable], check=True)
     mask = build_launch_asset(root / 'packages/classic-resource-pack.zip', Path(temp),
                               ipa_branding._ensure_resvg(Path(temp)))
     launch_executable = str(Path(temp) / 'launch-test')

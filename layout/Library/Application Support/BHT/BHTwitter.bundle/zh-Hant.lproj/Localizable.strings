@@ -167,6 +167,7 @@
 "UNDO_TWEET_TITLE" = "撤銷推文";
 
 "DOWNLOAD_VIDEOS_TITLE" = "下載媒體";
+"NFB_IMMERSIVE_DOWNLOAD_VIDEO" = "下載影片";
 "DOWNLOAD_VIDEOS_DETAIL" = "直接從推文中儲存影片或 GIF。";
 
 "DIRECT_SAVE_TITLE" = "儲存至照片";

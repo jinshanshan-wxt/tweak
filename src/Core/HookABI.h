@@ -235,7 +235,7 @@ static const NFBHookABI NFBHookABIs[] = {
     {"_TtC14T1TwitterSwift24ImmersivePiPDropZoneView", "didMoveToWindow", "v", NO, 0, {NULL}},
     {"_TtC14T1TwitterSwift28GuideContainerViewController", "tfn_navigationBarAccessoryView", "@", NO, 0, {NULL}},
     {"_TtC14T1TwitterSwift28GuideContainerViewController", "viewDidLoad", "v", NO, 0, {NULL}},
-    {"_TtC14T1TwitterSwift31ImmersiveSettingsViewController", "preferredHeightForModalSheetViewController:modalContentViewVisibleEdgeInsets:", "d", NO, 2, {"@", "{UIEdgeInsets="}},
+    {"_TtC14T1TwitterSwift31ImmersiveSettingsViewController", "setSections:", "v", NO, 1, {"@"}},
     {"_TtC14T1TwitterSwift31ImmersiveSettingsViewController", "viewDidAppear:", "v", NO, 1, {"boolean"}},
     {"_TtC14T1TwitterSwift31ImmersiveSettingsViewController", "viewWillAppear:", "v", NO, 1, {"boolean"}},
     {"_TtC14T1TwitterSwift32ImmersiveDoubleTapLikePluginView", "handleDoubleTap:", "v", NO, 1, {"@"}},

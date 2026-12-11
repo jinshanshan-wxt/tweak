@@ -223,6 +223,7 @@
 "UNDO_TWEET_TITLE" = "Undo Tweet";
 
 "DOWNLOAD_VIDEOS_TITLE" = "Download media";
+"NFB_IMMERSIVE_DOWNLOAD_VIDEO" = "Download video";
 "DOWNLOAD_VIDEOS_DETAIL" = "Save videos or GIFs right from the Tweet overflow menu.";
 
 "DOWNLOAD_HIGHEST_QUALITY_TITLE" = "Always download highest quality";

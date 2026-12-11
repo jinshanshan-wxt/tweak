@@ -4,6 +4,8 @@
 //
 
 #import "HookHelpers.h"
+#import "Download/NFBImmersiveDownloadMenu.h"
+#import <mach-o/loader.h>
 #import <objc/runtime.h>
 
 static NSURL* nfbLastCapturedVoiceURL = nil;
@@ -550,77 +552,181 @@ static NSArray* NFBMediaForImmersiveSheet(UIViewController* sheet) {
     return media;
 }
 
-static char NFBImmersiveDownloadRowKey;
-static char NFBImmersiveDownloadMediaKey;
-static const CGFloat NFBImmersiveDownloadRowHeight = 48;
+@interface TFNItemsDataViewController (NFBImmersiveDownload)
+- (void)useDataViewAdapter:(id)adapter forItemsOfClass:(Class)itemClass;
+@end
 
-static void NFBUpdateImmersiveDownloadRow(UIViewController* sheet) {
-    if (!sheet.isViewLoaded) return;
-    NSArray* media = NFBMediaForImmersiveSheet(sheet);
-    objc_setAssociatedObject(sheet, &NFBImmersiveDownloadMediaKey, media, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-    UIButton* existing = objc_getAssociatedObject(sheet, &NFBImmersiveDownloadRowKey);
-    UIEdgeInsets insets = sheet.additionalSafeAreaInsets;
-    if (!media.count) {
-        if (existing) {
-            [existing removeFromSuperview];
-            objc_setAssociatedObject(sheet, &NFBImmersiveDownloadRowKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-            insets.bottom -= NFBImmersiveDownloadRowHeight;
-            sheet.additionalSafeAreaInsets = insets;
+@interface NFBImmersiveDownloadItem : NSObject
+@property(nonatomic, copy) NSArray* media;
+@end
+@implementation NFBImmersiveDownloadItem
+@end
+
+// The 11.98 Swift settings model stores both native download branches with
+// the same inline "incoming_stroke" icon; offline uses its own icons.
+// Gate this read-only identification on the exact inspected Mach-O build.
+static Ivar NFBPinnedSettingsIconIvar(Class modelClass) {
+    static Ivar iconIvar;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        Method initializer = class_getInstanceMethod(modelClass, @selector(init));
+        Dl_info info;
+        if (!initializer || !dladdr((const void*)method_getImplementation(initializer), &info)) return;
+        const struct mach_header_64* header = info.dli_fbase;
+        if (!header || header->magic != MH_MAGIC_64) return;
+        const uint8_t uuid[] = {0xaf, 0xf4, 0x36, 0x71, 0x0f, 0x9a, 0x32, 0x26,
+                                0x94, 0x8f, 0xfc, 0x8f, 0xce, 0x66, 0xe1, 0x56};
+        const uint8_t* command = (const uint8_t*)(header + 1);
+        size_t remaining = header->sizeofcmds;
+        for (uint32_t i = 0; i < header->ncmds && remaining >= sizeof(struct load_command); i++) {
+            const struct load_command* load = (const void*)command;
+            if (load->cmdsize < sizeof(*load) || load->cmdsize > remaining) return;
+            if (load->cmd == LC_UUID && load->cmdsize == sizeof(struct uuid_command) &&
+                !memcmp(((const struct uuid_command*)load)->uuid, uuid, sizeof(uuid))) {
+                Ivar candidate = class_getInstanceVariable(modelClass, "imageName");
+                ptrdiff_t offset = candidate ? ivar_getOffset(candidate) : -1;
+                if (offset >= 0 && (size_t)offset + 16 <= class_getInstanceSize(modelClass)) {
+                    iconIvar = candidate;
+                }
+                return;
+            }
+            remaining -= load->cmdsize;
+            command += load->cmdsize;
         }
-        return;
-    }
-    if (existing) return;
+    });
+    return iconIvar;
+}
 
-    // Keep the native Swift data source intact; reserve space for our row.
-    UIView* view = sheet.view;
-    UIButton* button = [UIButton buttonWithType:UIButtonTypeSystem];
-    [button setTitle:[[BHTBundle sharedBundle] localizedStringForKey:@"DOWNLOAD_VIDEOS_TITLE"]
-            forState:UIControlStateNormal];
-    [button setImage:[UIImage systemImageNamed:@"arrow.down.circle"] forState:UIControlStateNormal];
-    button.tintColor = UIColor.labelColor;
-    button.contentEdgeInsets = UIEdgeInsetsMake(0, 16, 0, 16);
-    button.titleEdgeInsets = UIEdgeInsetsMake(0, 12, 0, 0);
-    button.contentHorizontalAlignment = UIControlContentHorizontalAlignmentLeading;
-    button.backgroundColor = UIColor.secondarySystemBackgroundColor;
-    button.translatesAutoresizingMaskIntoConstraints = NO;
-    __weak UIViewController* weakSheet = sheet;
-    [button addAction:[UIAction actionWithHandler:^(__kindof UIAction* action) {
-        UIViewController* menu = weakSheet;
-        if (!menu || ![BHTSettings boolForKey:@"download_videos"]) return;
-        NSArray* selectedMedia = objc_getAssociatedObject(menu, &NFBImmersiveDownloadMediaKey);
-        if (!selectedMedia.count) return;
-        // Present the quality chooser from the visible settings sheet. No
-        // guessed dismissal or delayed tap that could target a different card.
-        DownloadInlineButton* downloader = [DownloadInlineButton new];
-        [downloader presentDownloadOptionsForMediaEntities:selectedMedia];
-    }] forControlEvents:UIControlEventTouchUpInside];
+static NFBImmersiveMenuItemKind NFBClassifyImmersiveItem(id item) {
+    if ([item isKindOfClass:NFBImmersiveDownloadItem.class]) return NFBImmersiveMenuFallbackDownload;
+    Class modelClass = objc_getClass("_TtC14T1TwitterSwift21ImmersiveSettingsItem");
+    if (!modelClass || object_getClass(item) != modelClass) return NFBImmersiveMenuOther;
+    Ivar icon = NFBPinnedSettingsIconIvar(modelClass);
+    if (!icon) return NFBImmersiveMenuUnknown;
+    const uint8_t* bytes = (const uint8_t*)(__bridge const void*)item + ivar_getOffset(icon);
+    if (bytes[15] == 0xef && !memcmp(bytes, "incoming_stroke", 15)) return NFBImmersiveMenuNativeDownload;
+    if (bytes[15] == 0xed && !memcmp(bytes, "column_stroke", 13)) return NFBImmersiveMenuGoToPost;
+    return NFBImmersiveMenuOther;
+}
 
-    insets.bottom += NFBImmersiveDownloadRowHeight;
-    sheet.additionalSafeAreaInsets = insets;
-    [view addSubview:button];
-    UILayoutGuide* safeArea = view.safeAreaLayoutGuide;
+static NSString* NFBImmersiveDownloadTitle(void) {
+    NSString* key = @"NFB_IMMERSIVE_DOWNLOAD_VIDEO";
+    NSString* title = [[BHTBundle sharedBundle] localizedStringForKey:key];
+    return title.length && ![title isEqualToString:key] ? title : @"Download video";
+}
+
+static UITableViewCell* NFBImmersiveDownloadCell(id self, SEL cmd, id controller, id item, id options, id path) {
+    UITableViewCell* cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleDefault reuseIdentifier:nil];
+    cell.backgroundColor = UIColor.clearColor;
+    UILabel* label = [UILabel new];
+    label.text = NFBImmersiveDownloadTitle();
+    label.font = [UIFont preferredFontForTextStyle:UIFontTextStyleBody];
+    label.adjustsFontForContentSizeCategory = YES;
+    label.textColor = UIColor.labelColor;
+    UIImageView* icon = [[UIImageView alloc] initWithImage:[UIImage systemImageNamed:@"arrow.down.to.line"]];
+    icon.tintColor = label.textColor;
+    icon.contentMode = UIViewContentModeScaleAspectFit;
+    UIStackView* content = [[UIStackView alloc] initWithArrangedSubviews:@[icon, label]];
+    content.alignment = UIStackViewAlignmentCenter;
+    content.spacing = 12;
+    content.translatesAutoresizingMaskIntoConstraints = NO;
+    [cell.contentView addSubview:content];
     [NSLayoutConstraint activateConstraints:@[
-        [button.leadingAnchor constraintEqualToAnchor:safeArea.leadingAnchor],
-        [button.trailingAnchor constraintEqualToAnchor:safeArea.trailingAnchor],
-        [button.topAnchor constraintEqualToAnchor:safeArea.bottomAnchor],
-        [button.heightAnchor constraintEqualToConstant:NFBImmersiveDownloadRowHeight]
+        [content.leadingAnchor constraintEqualToAnchor:cell.contentView.leadingAnchor constant:16],
+        [content.trailingAnchor constraintLessThanOrEqualToAnchor:cell.contentView.trailingAnchor constant:-16],
+        [content.centerYAnchor constraintEqualToAnchor:cell.contentView.centerYAnchor],
+        [icon.widthAnchor constraintEqualToConstant:24],
+        [icon.heightAnchor constraintEqualToConstant:24]
     ]];
-    objc_setAssociatedObject(sheet, &NFBImmersiveDownloadRowKey, button, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    cell.accessibilityLabel = label.text;
+    cell.accessibilityTraits |= UIAccessibilityTraitButton;
+    return cell;
+}
+
+static CGFloat NFBImmersiveDownloadHeight(id self, SEL cmd, id controller, id item, id options, id path) {
+    return MAX(48.0, ceil([UIFont preferredFontForTextStyle:UIFontTextStyleBody].lineHeight) + 16.0);
+}
+
+static BOOL NFBImmersiveDownloadHighlight(id self, SEL cmd, id controller, id item, id options, id path) {
+    return YES;
+}
+
+static void NFBImmersiveDownloadSelected(id self, SEL cmd, id controller, NFBImmersiveDownloadItem* item,
+                                         id options, NSIndexPath* path) {
+    if (![item isKindOfClass:NFBImmersiveDownloadItem.class] ||
+        ![BHTSettings boolForKey:@"download_videos"] || !item.media.count) return;
+    [(UITableView*)NFBMediaObject(controller, @selector(tableView)) deselectRowAtIndexPath:path animated:YES];
+    DownloadInlineButton* downloader = [DownloadInlineButton new];
+    [downloader presentDownloadOptionsForMediaEntities:item.media];
+}
+
+static BOOL NFBRegisterImmersiveDownloadAdapter(TFNItemsDataViewController* sheet) {
+    static char key;
+    if (objc_getAssociatedObject(sheet, &key)) return YES;
+    if (![sheet respondsToSelector:@selector(useDataViewAdapter:forItemsOfClass:)]) return NO;
+    static Class adapterClass;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        Class base = objc_getClass("TFNItemsDataViewAdapter");
+        Class native = objc_getClass("_TtC14T1TwitterSwift28ImmersiveSettingsItemAdapter");
+        if (!base || !native || ![native isSubclassOfClass:base]) return;
+        Class candidate = objc_allocateClassPair(base, "NFBImmersiveDownloadAdapter", 0);
+        if (!candidate) return;
+        struct { SEL selector; IMP impl; const char* type; } methods[] = {
+            {@selector(dataViewController:tableViewCellForItem:withOptions:atIndexPath:), (IMP)NFBImmersiveDownloadCell, "@48@0:8@16@24@32@40"},
+            {@selector(dataViewController:tableViewHeightForItem:withOptions:atIndexPath:), (IMP)NFBImmersiveDownloadHeight, "d48@0:8@16@24@32@40"},
+            {@selector(dataViewController:shouldHighlightItem:withOptions:atIndexPath:), (IMP)NFBImmersiveDownloadHighlight, "B48@0:8@16@24@32@40"},
+            {@selector(dataViewController:didSelectItem:withOptions:atIndexPath:), (IMP)NFBImmersiveDownloadSelected, "v48@0:8@16@24@32@40"}
+        };
+        for (NSUInteger i = 0; i < sizeof(methods) / sizeof(methods[0]); i++) {
+            Method method = class_getInstanceMethod(native, methods[i].selector);
+            if (!method || strcmp(method_getTypeEncoding(method), methods[i].type) ||
+                !class_addMethod(candidate, methods[i].selector, methods[i].impl, methods[i].type)) {
+                objc_disposeClassPair(candidate);
+                return;
+            }
+        }
+        objc_registerClassPair(candidate);
+        adapterClass = candidate;
+    });
+    id adapter = [[adapterClass alloc] init];
+    if (!adapter) return NO;
+    objc_setAssociatedObject(sheet, &key, adapter, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    [sheet useDataViewAdapter:adapter forItemsOfClass:NFBImmersiveDownloadItem.class];
+    return YES;
+}
+
+static NSArray* NFBSectionsForImmersiveSheet(TFNItemsDataViewController* sheet, NSArray* sections) {
+    if (!NSThread.isMainThread) return sections;
+    return NFBImmersiveDownloadSections(sections, ^NFBImmersiveMenuItemKind(id item) {
+        return NFBClassifyImmersiveItem(item);
+    }, ^id(id existing) {
+        NSArray* media = NFBMediaForImmersiveSheet(sheet);
+        if (!media.count || !NFBRegisterImmersiveDownloadAdapter(sheet)) return nil;
+        NFBImmersiveDownloadItem* item = existing ?: [NFBImmersiveDownloadItem new];
+        item.media = media;
+        return item;
+    });
 }
 
 %hook _TtC14T1TwitterSwift31ImmersiveSettingsViewController
+- (void)setSections:(NSArray*)sections {
+    %orig(NFBSectionsForImmersiveSheet((TFNItemsDataViewController*)self, sections));
+}
 - (void)viewWillAppear:(BOOL)animated {
     %orig;
-    NFBUpdateImmersiveDownloadRow(self);
+    // The presenter is not attached when the initial sections are assigned.
+    TFNItemsDataViewController* sheet = (TFNItemsDataViewController*)self;
+    NSArray* sections = sheet.sections;
+    NSArray* updated = NFBSectionsForImmersiveSheet(sheet, sections);
+    if (updated != sections) sheet.sections = updated;
 }
 - (void)viewDidAppear:(BOOL)animated {
     %orig;
-    NFBUpdateImmersiveDownloadRow(self);
-}
-- (CGFloat)preferredHeightForModalSheetViewController:(id)modalSheet
-                        modalContentViewVisibleEdgeInsets:(UIEdgeInsets)insets {
-    CGFloat height = %orig;
-    return NFBMediaForImmersiveSheet(self).count ? height + NFBImmersiveDownloadRowHeight : height;
+    TFNItemsDataViewController* sheet = (TFNItemsDataViewController*)self;
+    NSArray* sections = sheet.sections;
+    NSArray* updated = NFBSectionsForImmersiveSheet(sheet, sections);
+    if (updated != sections) sheet.sections = updated;
 }
 %end
 

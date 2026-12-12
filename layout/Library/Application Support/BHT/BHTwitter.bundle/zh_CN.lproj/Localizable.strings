@@ -395,8 +395,10 @@
 "SHOW_ACCOUNT_LOCATION_TITLE" = "显示账号位置";
 "SHOW_ACCOUNT_LOCATION_DETAIL" = "在推文底部显示发布该推文的账号位置。";
 
-"DISABLE_MEDIA_CAROUSEL_TITLE" = "禁用媒体轮播";
-"DISABLE_MEDIA_CAROUSEL_DETAIL" = "恢复多张媒体附件原来的显示方式。";
+"DISABLE_MEDIA_CAROUSEL_TITLE" = "使用旧版多图网格";
+"DISABLE_MEDIA_CAROUSEL_DETAIL" = "关闭时启用原生横向多图轮播；开启则恢复旧版网格。重启应用后生效。";
+"EXPERIMENTAL_TWENTY_PHOTOS_TITLE" = "20 张照片（实验）";
+"EXPERIMENTAL_TWENTY_PHOTOS_DETAIL" = "尝试将发帖照片上限提高到 20 张。不放宽视频、动图或混合媒体限制；上传及发布成功率仍需验证。建议先测试草稿。";
 
 /*Profiles*/
 "FAST_BLOCK_TITLE" = "快速屏蔽/静音";

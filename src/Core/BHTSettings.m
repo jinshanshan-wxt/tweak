@@ -414,6 +414,9 @@ static NSDictionary<NSString*, NSDictionary*>* BHTSettingsPages(void) {
                 @"titleKey": @"MODERN_SETTINGS_EXPERIMENTAL_TITLE",
                 @"subtitleKey": @"MODERN_SETTINGS_EXPERIMENTAL_SUBTITLE",
                 @"settings": @[
+                    @{@"key": @"experimental_twenty_photos",
+                      @"default": @NO,
+                      @"type": @"toggle"},
                     @{@"key": @"reply_in_webview",
                       @"default": @NO,
                       @"type": @"toggle"}

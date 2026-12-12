@@ -33,7 +33,11 @@ def is_macho(path):
 
 def main():
     base, pack, dylib = map(lambda arg: Path(arg).resolve(), sys.argv[1:4])
-    output = ROOT / 'packages/Twitter-11.98_NeoFreeBird-v7_iOS27_zh-CN_unsigned.ipa'
+    default_output = ROOT / 'packages/Twitter-11.98_NeoFreeBird-v7_iOS27_zh-CN_unsigned.ipa'
+    output = Path(sys.argv[4]).resolve() if len(sys.argv) > 4 else default_output
+    report_path = output.with_suffix('.verification.json') if len(sys.argv) > 4 else ROOT / 'packages/verification.json'
+    if output.exists():
+        raise FileExistsError(f'Refusing to overwrite existing IPA: {output}')
     with tempfile.TemporaryDirectory(prefix='nfb-1198-') as temp:
         work = Path(temp)
         stage = work / 'stage'
@@ -144,9 +148,12 @@ def main():
             'launch_live_root_hierarchy_unchanged': True,
             'sidebar_hidden_by_default': ['Money', 'News', 'Jobs'],
             'ios_26_plus_prefetch_workaround': True,
+            'native_media_carousel_default': True,
+            'twenty_photo_composer_experimental_opt_in': True,
+            'media_carousel_and_twenty_photo_device_tested': False,
             'device_login_and_stability_tested': False,
         }
-        (ROOT / 'packages/verification.json').write_text(json.dumps(report, indent=2) + '\n', encoding='utf-8')
+        report_path.write_text(json.dumps(report, indent=2) + '\n', encoding='utf-8')
         print(json.dumps(report, indent=2))
 
 

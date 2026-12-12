@@ -228,8 +228,14 @@ static NSNumber* FeatureSwitchOverrideValueForKey(NSString* key) {
         return @(![BHTSettings boolForKey:@"restore_reply_context"]);
     }
 
+    // The pinned 11.98 TTACoreAnatomyFeatures implements this native gate.
+    // Keep its own sizing, scrolling and video lifecycle rather than adding
+    // a second media view. Turning on the old-grid preference reverses it.
+    if ([key isEqualToString:@"ios_ui_multi_media_carousel_enabled"]) {
+        return @(![BHTSettings boolForKey:@"disable_media_carousel"]);
+    }
+    // These other gates belong to newer clients. Never force unknown paths on.
     if ([key isEqualToString:@"ios_ui_multi_media_carousel_avatar_avoidance_enabled"] ||
-        [key isEqualToString:@"ios_ui_multi_media_carousel_enabled"] ||
         [key isEqualToString:@"ios_ui_quote_tweet_multi_media_carousel_enabled"]) {
         if ([BHTSettings boolForKey:@"disable_media_carousel"]) {
             return @NO;

@@ -27,6 +27,15 @@ with zipfile.ZipFile(root / 'packages/base-11.98-stable.ipa') as archive:
     info = plistlib.loads(archive.read('Payload/Twitter.app/Info.plist'))
     assert info['CFBundleShortVersionString'] == '11.98'
     binary = archive.read('Payload/Twitter.app/Frameworks/T1Twitter.framework/T1Twitter')
+    media_binary = archive.read('Payload/Twitter.app/Frameworks/TwitterAppSPMMigration.framework/TwitterAppSPMMigration')
+    for selector in (b'ios_ui_multi_media_carousel_enabled', b'TTACoreAnatomyFeatures',
+                     b'_TtC21TweetMediaAttachments22MultiMediaCarouselView', b'maxNumberOfPhotos',
+                     b'canAddImageAttachment', b'_canAddAttachmentIdentifier:byRemovingAttachmentAtIndex:',
+                     b'initWithSelectionLimit:allowLivePhotos:loadAssetsImmediately:delegate:'):
+        assert selector + b'\0' in media_binary, f'Missing native media selector: {selector!r}'
+    assert struct.unpack_from('<II', media_binary, 0x6d1bdc) == (0x52800080, 0xd65f03c0), 'Stock photo cap changed'
+    assert struct.unpack_from('<II', media_binary, 0x5c6378) == (0x52800020, 0xd65f03c0), 'Still photo attachment type changed'
+    assert struct.unpack_from('<II', media_binary, 0x5c0e10) == (0x52800040, 0xd65f03c0), 'Animated attachment type changed'
     # Pinned base's +[T1PanelIdentity stringForPanelID:] indexes this CFString
     # table. Catch accidental use of the newer upstream's different panel IDs.
     for panel_id, panel_name in {14: '__PANEL_BIRDWATCH', 15: '__PANEL_GROK',
@@ -141,6 +150,8 @@ assert session.index('[_cover removeFromSuperview]') < session.index('[_completi
 assert re.search(r'@"key": @"classic_launch_animation",\s*@"default": @YES', registry)
 assert 'blue_launch_screen' not in registry and 'disable_launch_transition' not in registry
 switches = (root / 'src/Hooks/FeatureSwitches.x').read_text()
+assert re.search(r'if \(\[key isEqualToString:@"ios_ui_multi_media_carousel_enabled"\]\) \{\s*return @\(!\[BHTSettings boolForKey:@"disable_media_carousel"\]\);', switches)
+assert re.search(r'@"key": @"experimental_twenty_photos",\s*@"default": @NO', registry)
 assert re.search(r'if \(\[key isEqualToString:@"app_launch_animated_launch_screen_enabled"\]\) \{\s*return @\(\[BHTSettings boolForKey:@"classic_launch_animation"\]\);', switches)
 packager = (root / 'scripts/rebuild_1198.py').read_text()
 assert 'build_launch_asset' in packager and 'classic-bird-mask-reveal-three-layers' in packager
@@ -201,6 +212,11 @@ with tempfile.TemporaryDirectory(prefix='nfb-runtime-test-') as temp:
                     '-I' + str(root / 'src'), str(root / 'src/Download/NFBImmersiveDownloadMenu.m'),
                     str(root / 'tests/immersive_download_menu.m'), '-o', menu_executable], check=True)
     subprocess.run([menu_executable], check=True)
+    capacity_executable = str(Path(temp) / 'photo-capacity-test')
+    subprocess.run(['xcrun', 'clang', '-fobjc-arc', '-framework', 'Foundation',
+                    '-I' + str(root / 'src'), str(root / 'src/Core/NFBPhotoCapacity.m'),
+                    str(root / 'tests/photo_capacity.m'), '-o', capacity_executable], check=True)
+    subprocess.run([capacity_executable], check=True)
     mask = build_launch_asset(root / 'packages/classic-resource-pack.zip', Path(temp),
                               ipa_branding._ensure_resvg(Path(temp)))
     launch_executable = str(Path(temp) / 'launch-test')

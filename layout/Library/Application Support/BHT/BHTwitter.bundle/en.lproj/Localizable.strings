@@ -117,8 +117,10 @@
 "HIDE_VIEW_COUNT_TITLE" = "Hide views";
 "HIDE_VIEW_COUNT_DETAIL" = "Don't show views under Tweets.";
 
-"DISABLE_MEDIA_CAROUSEL_TITLE" = "Disable media carousel";
-"DISABLE_MEDIA_CAROUSEL_DETAIL" = "Reverts the new look for mulitple media attachments.";
+"DISABLE_MEDIA_CAROUSEL_TITLE" = "Use classic media grid";
+"DISABLE_MEDIA_CAROUSEL_DETAIL" = "Off enables the native horizontal media carousel. On restores the classic grid. Relaunch to apply.";
+"EXPERIMENTAL_TWENTY_PHOTOS_TITLE" = "20 photos (experimental)";
+"EXPERIMENTAL_TWENTY_PHOTOS_DETAIL" = "Try raising the post photo limit to 20. Video, GIF and mixed-media limits remain unchanged. Upload and publishing compatibility still need testing; try a draft first.";
 
 "HIDE_BOOKMARK_BUTTON_TITLE" = "Hide bookmarks";
 "HIDE_BOOKMARK_BUTTON_DETAIL" = "Remove the bookmark button from Tweets.";

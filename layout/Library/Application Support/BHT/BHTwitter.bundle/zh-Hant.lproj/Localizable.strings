@@ -395,8 +395,10 @@
 "SHOW_ACCOUNT_LOCATION_TITLE" = "顯示帳號位置";
 "SHOW_ACCOUNT_LOCATION_DETAIL" = "在推文頁腳顯示發布該推文的帳號位置。";
 
-"DISABLE_MEDIA_CAROUSEL_TITLE" = "停用媒體輪播";
-"DISABLE_MEDIA_CAROUSEL_DETAIL" = "回復多個媒體附件原本的顯示方式。";
+"DISABLE_MEDIA_CAROUSEL_TITLE" = "使用舊版多圖格狀版面";
+"DISABLE_MEDIA_CAROUSEL_DETAIL" = "關閉時啟用原生橫向多圖輪播；開啟則恢復舊版格狀版面。重新啟動應用程式後生效。";
+"EXPERIMENTAL_TWENTY_PHOTOS_TITLE" = "20 張照片（實驗）";
+"EXPERIMENTAL_TWENTY_PHOTOS_DETAIL" = "嘗試將發文照片上限提高到 20 張。不放寬影片、動圖或混合媒體限制；上傳及發文相容性仍需驗證。建議先測試草稿。";
 
 /*Profiles*/
 "FAST_BLOCK_TITLE" = "快速封鎖/靜音";

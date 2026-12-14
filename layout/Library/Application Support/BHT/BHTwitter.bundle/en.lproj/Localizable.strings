@@ -128,6 +128,7 @@
 "HIDE_DOWNVOTE_BUTTON_DETAIL" = "Remove the downvote button from Tweets.";
 
 "DISABLE_SENSITIVE_TWEET_WARNINGS_TITLE" = "No sensitive content warnings";
+"DISABLE_SENSITIVE_TWEET_WARNINGS_DETAIL" = "Hides sensitive-content warnings in posts and media carousels. Turn off to restore native warnings. Relaunch to apply.";
 
 "BYPASS_AGE_VERIFICATION_TITLE" = "Bypass age verification";
 "BYPASS_AGE_VERIFICATION_DETAIL" = "Skips the age verification flow for sensitive content.";

@@ -149,6 +149,7 @@ def main():
             'sidebar_hidden_by_default': ['Money', 'News', 'Jobs'],
             'ios_26_plus_prefetch_workaround': True,
             'native_media_carousel_default': True,
+            'native_carousel_warning_feature_gates_respect_preference': True,
             'twenty_photo_composer_experimental_opt_in': True,
             'media_carousel_and_twenty_photo_device_tested': False,
             'device_login_and_stability_tested': False,

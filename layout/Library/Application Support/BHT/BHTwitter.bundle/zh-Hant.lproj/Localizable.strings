@@ -95,6 +95,7 @@
 "HIDE_DOWNVOTE_BUTTON_DETAIL" = "移除推文上的倒讚按鈕。";
 
 "DISABLE_SENSITIVE_TWEET_WARNINGS_TITLE" = "不顯示敏感內容警告";
+"DISABLE_SENSITIVE_TWEET_WARNINGS_DETAIL" = "開啟後不顯示推文及多圖輪播中的敏感內容警告。關閉此開關則恢復原生警告。重新啟動應用程式後生效。";
 
 "BYPASS_AGE_VERIFICATION_TITLE" = "繞過年齡驗證";
 "BYPASS_AGE_VERIFICATION_DETAIL" = "略過敏感內容的年齡驗證流程。";

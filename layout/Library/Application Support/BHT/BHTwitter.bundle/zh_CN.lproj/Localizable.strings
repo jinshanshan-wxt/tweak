@@ -95,6 +95,7 @@
 "HIDE_DOWNVOTE_BUTTON_DETAIL" = "移除推文上的点踩按钮。";
 
 "DISABLE_SENSITIVE_TWEET_WARNINGS_TITLE" = "关闭敏感内容警告";
+"DISABLE_SENSITIVE_TWEET_WARNINGS_DETAIL" = "开启后不显示推文及多图轮播中的敏感内容警告。关闭此开关则恢复原生警告。重启应用后生效。";
 
 "BYPASS_AGE_VERIFICATION_TITLE" = "绕过年龄验证";
 "BYPASS_AGE_VERIFICATION_DETAIL" = "跳过敏感内容的年龄验证流程。";

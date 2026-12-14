@@ -28,6 +28,11 @@ with zipfile.ZipFile(root / 'packages/base-11.98-stable.ipa') as archive:
     assert info['CFBundleShortVersionString'] == '11.98'
     binary = archive.read('Payload/Twitter.app/Frameworks/T1Twitter.framework/T1Twitter')
     media_binary = archive.read('Payload/Twitter.app/Frameworks/TwitterAppSPMMigration.framework/TwitterAppSPMMigration')
+    # The carousel reads the two warning gates through independent native paths.
+    assert b'sensitive_tweet_warnings_enabled\0' in binary
+    assert b'tweet_with_visibility_results_prefer_gql_media_interstitial_enabled\0' in media_binary
+    assert b'configureSensitiveOverlaysFor:account:store:delegate:tapTarget:tapAction:\0' in binary
+    assert b'clearSensitiveOverlays\0' in media_binary
     for selector in (b'ios_ui_multi_media_carousel_enabled', b'TTACoreAnatomyFeatures',
                      b'_TtC21TweetMediaAttachments22MultiMediaCarouselView', b'maxNumberOfPhotos',
                      b'canAddImageAttachment', b'_canAddAttachmentIdentifier:byRemovingAttachmentAtIndex:',
@@ -150,6 +155,7 @@ assert session.index('[_cover removeFromSuperview]') < session.index('[_completi
 assert re.search(r'@"key": @"classic_launch_animation",\s*@"default": @YES', registry)
 assert 'blue_launch_screen' not in registry and 'disable_launch_transition' not in registry
 switches = (root / 'src/Hooks/FeatureSwitches.x').read_text()
+assert re.search(r'if \(\[key isEqualToString:@"sensitive_tweet_warnings_enabled"\] \|\|\s*\[key isEqualToString:@"tweet_with_visibility_results_prefer_gql_media_interstitial_enabled"\]\) \{\s*return \[BHTSettings boolForKey:@"disable_sensitive_tweet_warnings"\] \? @NO : nil;', switches), 'Both carousel warning gates must follow the existing preference'
 assert re.search(r'if \(\[key isEqualToString:@"ios_ui_multi_media_carousel_enabled"\]\) \{\s*return @\(!\[BHTSettings boolForKey:@"disable_media_carousel"\]\);', switches)
 assert re.search(r'@"key": @"experimental_twenty_photos",\s*@"default": @NO', registry)
 assert re.search(r'if \(\[key isEqualToString:@"app_launch_animated_launch_screen_enabled"\]\) \{\s*return @\(\[BHTSettings boolForKey:@"classic_launch_animation"\]\);', switches)

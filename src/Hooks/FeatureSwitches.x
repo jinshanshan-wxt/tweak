@@ -228,6 +228,17 @@ static NSNumber* FeatureSwitchOverrideValueForKey(NSString* key) {
         return @(![BHTSettings boolForKey:@"restore_reply_context"]);
     }
 
+    // The 11.98 carousel's Swift configureSensitiveOverlays implementation
+    // checks these two gates independently. The GQL interstitial gate is read
+    // through a Swift protocol extension, bypassing HFHealthSafetyFeature's
+    // ObjC wrapper and the legacy TFNTwitterStatus hooks below. Both native
+    // checks must return false so the carousel takes its own clear-overlay
+    // path (including recycled cells), without changing media layout or data.
+    if ([key isEqualToString:@"sensitive_tweet_warnings_enabled"] ||
+        [key isEqualToString:@"tweet_with_visibility_results_prefer_gql_media_interstitial_enabled"]) {
+        return [BHTSettings boolForKey:@"disable_sensitive_tweet_warnings"] ? @NO : nil;
+    }
+
     // The pinned 11.98 TTACoreAnatomyFeatures implements this native gate.
     // Keep its own sizing, scrolling and video lifecycle rather than adding
     // a second media view. Turning on the old-grid preference reverses it.

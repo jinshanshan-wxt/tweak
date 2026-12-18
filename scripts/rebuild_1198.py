@@ -13,6 +13,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'branding'))
 import ipa_branding
+from carousel_layout_1198 import CAROUSEL_FRAMEWORK, COMPACT_SHA256, compact_carousel_layout
 from launch_asset import build_launch_asset
 
 
@@ -51,9 +52,12 @@ def main():
         executable = app / info['CFBundleExecutable']
         embedded = list(app.rglob('BHTwitter.dylib'))
         assert len(embedded) == 1
-        # Keep every original application/framework executable byte-for-byte.
+        # Preserve the app and all other executables byte-for-byte. The only
+        # stock framework change is two audited carousel layout constants.
         originals = {p.relative_to(app): sha(p) for p in app.rglob('*')
                      if is_macho(p) and p != embedded[0]}
+        carousel_framework = app / CAROUSEL_FRAMEWORK
+        carousel_framework.write_bytes(compact_carousel_layout(carousel_framework.read_bytes()))
         nibs = {p.relative_to(app): sha(p) for p in app.rglob('*')
                 if p.is_file() and (p.suffix == '.nib' or any(part.endswith('.storyboardc') for part in p.parts))}
         built = work / 'BHTwitter.dylib'
@@ -100,7 +104,8 @@ def main():
         new_icons = set(info2['CFBundleIcons']['CFBundleAlternateIcons'])
         assert old_icons <= new_icons, f'Existing icons removed: {old_icons - new_icons}'
         assert info2.get('CADisableMinimumFrameDurationOnPhone') is True
-        assert all(sha(app / p) == digest for p, digest in originals.items())
+        assert sha(carousel_framework) == COMPACT_SHA256
+        assert all(sha(app / p) == digest for p, digest in originals.items() if p != CAROUSEL_FRAMEWORK)
         assert all(sha(app / p) == digest for p, digest in nibs.items())
         assert otool(executable).count('BHTwitter.dylib') == 1
         assert otool(executable).count('keychainfix.dylib') == 1
@@ -128,7 +133,15 @@ def main():
             'bundle_version': info2['CFBundleVersion'],
             'base_sha256': sha(base),
             'output_sha256': sha(output),
-            'original_macho_binaries_unchanged': len(originals),
+            'original_macho_binaries_unchanged': len(originals) - 1,
+            'carousel_framework_layout_only': {
+                'path': str(CAROUSEL_FRAMEWORK),
+                'original_sha256': originals[CAROUSEL_FRAMEWORK],
+                'patched_sha256': COMPACT_SHA256,
+                'inter_item_spacing_points': 4,
+                'corner_radius_points': 6,
+                'native_scroll_physics_unchanged': True,
+            },
             'original_launch_ui_unchanged': True,
             'single_tweak_and_keychain_load': True,
             'promotion_opt_in': True,

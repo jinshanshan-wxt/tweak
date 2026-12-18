@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Regression checks for the v7 settings/core port without changing the 11.98 app."""
+"""Regression checks for the v7 port and the pinned 11.98 carousel metrics."""
 import hashlib
 import plistlib
 import re
@@ -10,6 +10,7 @@ import tempfile
 import zipfile
 from pathlib import Path
 from hook_abi import manifest, render as render_abi
+from carousel_layout_1198 import CAROUSEL_FRAMEWORK, compact_carousel_layout
 
 root = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(root / 'branding'))
@@ -27,7 +28,21 @@ with zipfile.ZipFile(root / 'packages/base-11.98-stable.ipa') as archive:
     info = plistlib.loads(archive.read('Payload/Twitter.app/Info.plist'))
     assert info['CFBundleShortVersionString'] == '11.98'
     binary = archive.read('Payload/Twitter.app/Frameworks/T1Twitter.framework/T1Twitter')
-    media_binary = archive.read('Payload/Twitter.app/Frameworks/TwitterAppSPMMigration.framework/TwitterAppSPMMigration')
+    media_binary = archive.read(f'Payload/Twitter.app/{CAROUSEL_FRAMEWORK}')
+    # Verify exact byte ranges, not just the presence of the new constants.
+    compact_media = compact_carousel_layout(media_binary)
+    assert compact_media[:0x1636da5] == media_binary[:0x1636da5]
+    assert compact_media[0x1636da5] == 0x02 and media_binary[0x1636da5] == 0x05
+    assert compact_media[0x1636da6:0x1636db5] == media_binary[0x1636da6:0x1636db5]
+    assert compact_media[0x1636db5] == 0x03 and media_binary[0x1636db5] == 0x05
+    assert compact_media[0x1636db6:] == media_binary[0x1636db6:]
+    try:
+        compact_carousel_layout(compact_media)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError('Carousel geometry patch accepted a different input framework')
+    del compact_media
     # The carousel reads the two warning gates through independent native paths.
     assert b'sensitive_tweet_warnings_enabled\0' in binary
     assert b'tweet_with_visibility_results_prefer_gql_media_interstitial_enabled\0' in media_binary

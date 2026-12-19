@@ -3,6 +3,8 @@
 
 int main(void) {
     @autoreleasepool {
+        NSCAssert([NFBSidebarPreferenceForPanel(13) isEqual:@"hide_creator_studio_sidebar"], @"Creator panel");
+        NSCAssert([NFBSidebarPreferenceForPanel(17) isEqual:@"hide_premium_sidebar"], @"Premium panel");
         NSCAssert([NFBSidebarPreferenceForPanel(18) isEqual:@"hide_jobs_sidebar"], @"Jobs panel");
         NSCAssert([NFBSidebarPreferenceForPanel(19) isEqual:@"hide_money_sidebar"], @"Money panel");
         NSCAssert([NFBSidebarPreferenceForPanel(22) isEqual:@"hide_news_sidebar"], @"News panel");
@@ -21,6 +23,10 @@ int main(void) {
         NSCAssert([original isEqual:(@[@1, @2, @18])], @"Do not mutate actual navigation");
         NSCAssert([NFBSidebarClaimPanels(nil, @[@18, @19, @22]) isEqual:(@[@18, @19, @22])], @"Empty navigation supported");
         NSCAssert([NFBSidebarClaimPanels(original, @[]) isEqual:original], @"Unhide is reversible");
-        puts("PASS: Money/News/Jobs identity, feature gates, no duplicates, nil input, reversible navigation");
+        for (NSNumber *panel in @[@6, @13, @17, @18, @19, @22]) {
+            NSArray *visible = @[@1, @2];
+            NSCAssert([NFBSidebarClaimPanels(visible, @[panel]) isEqual:(@[@1, @2, panel])], @"Hide only this sidebar panel");
+        }
+        puts("PASS: sidebar panel identity, independent hide switches, feature gates, and reversible navigation");
     }
 }

@@ -450,5 +450,11 @@
 "NFB_WEB_LOGIN_TITLE" = "使用網頁登入";
 "NFB_WEB_LOGIN_DETAIL" = "使用 X 官方網頁登入。關閉後使用原有登入介面，不會改動已登入的帳號。";
 "NFB_NATIVE_LOGIN" = "使用原有登入";
+"HIDE_PREMIUM_SIDEBAR_TITLE" = "隱藏側邊欄的 Premium 入口";
+"HIDE_PREMIUM_SIDEBAR_DETAIL" = "隱藏側邊欄的 Premium 或 Premium+，不影響訂閱或權益。變更後請重新啟動 App。";
+"HIDE_CREATOR_STUDIO_SIDEBAR_TITLE" = "隱藏側邊欄的創作者工作室";
+"HIDE_CREATOR_STUDIO_SIDEBAR_DETAIL" = "只隱藏側邊欄的創作者工作室入口。變更後請重新啟動 App。";
+"SHOW_BOOKMARKS_SIDEBAR_TITLE" = "在側邊欄單獨顯示書籤";
+"SHOW_BOOKMARKS_SIDEBAR_DETAIL" = "在歷史記錄上方顯示書籤入口，點一下就能開啟書籤。歷史記錄中的書籤和喜歡仍會保留。變更後請重新啟動 App。";
 "HIDE_MESSAGE_BUTTON_TITLE" = "隱藏推文上的私訊按鈕";
 "HIDE_MESSAGE_BUTTON_DETAIL" = "隱藏推文作者欄中的私訊按鈕，不影響正常收發私訊。";

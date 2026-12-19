@@ -15,6 +15,7 @@ sys.path.insert(0, str(ROOT / 'branding'))
 import ipa_branding
 from carousel_layout_1198 import CAROUSEL_FRAMEWORK, COMPACT_SHA256, compact_carousel_layout
 from launch_asset import build_launch_asset
+from sidebar_order_1198 import SIDEBAR_FRAMEWORK, ORDERED_SHA256, order_sidebar_bookmarks
 
 
 def sha(path):
@@ -52,12 +53,14 @@ def main():
         executable = app / info['CFBundleExecutable']
         embedded = list(app.rglob('BHTwitter.dylib'))
         assert len(embedded) == 1
-        # Preserve the app and all other executables byte-for-byte. The only
-        # stock framework change is two audited carousel layout constants.
+        # Preserve all stock executables except the audited carousel metrics
+        # and sidebar row order, each applied to an exact pinned framework.
         originals = {p.relative_to(app): sha(p) for p in app.rglob('*')
                      if is_macho(p) and p != embedded[0]}
         carousel_framework = app / CAROUSEL_FRAMEWORK
         carousel_framework.write_bytes(compact_carousel_layout(carousel_framework.read_bytes()))
+        sidebar_framework = app / SIDEBAR_FRAMEWORK
+        sidebar_framework.write_bytes(order_sidebar_bookmarks(sidebar_framework.read_bytes()))
         nibs = {p.relative_to(app): sha(p) for p in app.rglob('*')
                 if p.is_file() and (p.suffix == '.nib' or any(part.endswith('.storyboardc') for part in p.parts))}
         built = work / 'BHTwitter.dylib'
@@ -105,7 +108,9 @@ def main():
         assert old_icons <= new_icons, f'Existing icons removed: {old_icons - new_icons}'
         assert info2.get('CADisableMinimumFrameDurationOnPhone') is True
         assert sha(carousel_framework) == COMPACT_SHA256
-        assert all(sha(app / p) == digest for p, digest in originals.items() if p != CAROUSEL_FRAMEWORK)
+        assert sha(sidebar_framework) == ORDERED_SHA256
+        patched_frameworks = {CAROUSEL_FRAMEWORK, SIDEBAR_FRAMEWORK}
+        assert all(sha(app / p) == digest for p, digest in originals.items() if p not in patched_frameworks)
         assert all(sha(app / p) == digest for p, digest in nibs.items())
         assert otool(executable).count('BHTwitter.dylib') == 1
         assert otool(executable).count('keychainfix.dylib') == 1
@@ -120,7 +125,8 @@ def main():
                 matches = list(app.rglob(glyph))
                 assert matches and all(p.read_bytes() == expected for p in matches), glyph
         strings = (app / 'BHTwitter.bundle/zh_CN.lproj/Localizable.strings').read_text('utf-8')
-        assert all(title in strings for title in ('使用网页登录', '搜索与发现', 'Grok', '时间线', '外观', '实验室'))
+        assert all(title in strings for title in ('使用网页登录', '搜索与发现', 'Grok', '时间线', '外观', '实验室',
+                                                  '隐藏侧栏 Premium 入口', '隐藏侧栏创作者工作室', '在侧栏单独显示收藏'))
         assert (app / 'BHTwitter.bundle/WebXTID.js').is_file()
         for seal in sorted((stage / 'Payload').rglob('_CodeSignature'), reverse=True):
             if seal.is_dir():
@@ -133,7 +139,7 @@ def main():
             'bundle_version': info2['CFBundleVersion'],
             'base_sha256': sha(base),
             'output_sha256': sha(output),
-            'original_macho_binaries_unchanged': len(originals) - 1,
+            'original_macho_binaries_unchanged': len(originals) - len(patched_frameworks),
             'carousel_framework_layout_only': {
                 'path': str(CAROUSEL_FRAMEWORK),
                 'original_sha256': originals[CAROUSEL_FRAMEWORK],
@@ -160,6 +166,16 @@ def main():
             'launch_reduce_motion_respected': True,
             'launch_live_root_hierarchy_unchanged': True,
             'sidebar_hidden_by_default': ['Money', 'News', 'Jobs'],
+            'sidebar_shortcuts': {
+                'path': str(SIDEBAR_FRAMEWORK),
+                'original_sha256': originals[SIDEBAR_FRAMEWORK],
+                'patched_sha256': ORDERED_SHA256,
+                'independent_hide_switches': ['Premium', 'Creator Studio'],
+                'bookmarks_above_history': True,
+                'bookmarks_shortcut_enabled_by_default': True,
+                'original_history_navigation_unchanged': True,
+                'device_tested': False,
+            },
             'ios_26_plus_prefetch_workaround': True,
             'native_media_carousel_default': True,
             'native_carousel_warning_feature_gates_respect_preference': True,

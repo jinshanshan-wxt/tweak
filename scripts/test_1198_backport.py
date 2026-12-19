@@ -11,6 +11,7 @@ import zipfile
 from pathlib import Path
 from hook_abi import manifest, render as render_abi
 from carousel_layout_1198 import CAROUSEL_FRAMEWORK, compact_carousel_layout
+from sidebar_order_1198 import SIDEBAR_FRAMEWORK, SLOT_INSTRUCTIONS, order_sidebar_bookmarks
 
 root = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(root / 'branding'))
@@ -27,7 +28,18 @@ assert all(f not in sources for f in ('ClassicLogin.x', 'ModernSettingsViewContr
 with zipfile.ZipFile(root / 'packages/base-11.98-stable.ipa') as archive:
     info = plistlib.loads(archive.read('Payload/Twitter.app/Info.plist'))
     assert info['CFBundleShortVersionString'] == '11.98'
-    binary = archive.read('Payload/Twitter.app/Frameworks/T1Twitter.framework/T1Twitter')
+    binary = archive.read(f'Payload/Twitter.app/{SIDEBAR_FRAMEWORK}')
+    ordered_sidebar = order_sidebar_bookmarks(binary)
+    for offset, stock, replacement in SLOT_INSTRUCTIONS:
+        assert struct.unpack_from('<I', ordered_sidebar, offset) == (replacement,)
+        struct.pack_into('<I', ordered_sidebar, offset, stock)
+    assert ordered_sidebar == binary, 'Patch must only change the known sidebar row slots'
+    del ordered_sidebar
+    assert struct.unpack_from('<I', binary, 0x8a4988) == (0x942b7c26,), 'Drawer snapshot call'
+    assert struct.unpack_from('<I', binary, 0x8a6d5c) == (0x9429c211,), 'Drawer Bookmarks gate call'
+    assert struct.unpack_from('<I', binary, 0x8a6d84) == (0x94000eff,), 'Native Bookmarks row'
+    assert struct.unpack_from('<I', binary, 0x8a6c7c) == (0x94002e2e,), 'Native History row'
+    assert struct.unpack_from('<3I', binary, 0x2d0b84) == (0x52800023, 0xaa1303e4, 0x94425705), 'Bookmarks taps route to History tab 1'
     media_binary = archive.read(f'Payload/Twitter.app/{CAROUSEL_FRAMEWORK}')
     # Verify exact byte ranges, not just the presence of the new constants.
     compact_media = compact_carousel_layout(media_binary)
@@ -180,6 +192,8 @@ assert switches.index('NFBSidebarPreferenceForFeature(key)') < switches.index('@
 assert 'return ![BHTSettings boolForKey:@"hide_money_sidebar"]' in switches
 assert 'return NFBSidebarClaimPanels(panelIDs, hidden)' in switches
 assert 'DashPanelIDQuery = saved' in switches and '@finally' in switches
+assert re.search(r'isDashHistoryFeedBookmarksEnabled \{.*?@"show_bookmarks_sidebar".*?0x8a6d60, 0x9429c211\)\) return NO;\s*return %orig;', switches, re.S)
+assert re.search(r'if \(!\[BHTSettings boolForKey:@"show_bookmarks_sidebar"\]\) \{\s*claim\(@6\);', switches)
 ads = (root / 'src/Hooks/Ads.x').read_text()
 assert '%hook T1ImmersiveViewControllerV2' in ads
 assert 'class_getInstanceVariable([viewController class], "timelineCoordinator")' in ads
@@ -191,6 +205,9 @@ for pinned_name in (b'ImmersiveTimelineCoordinator', b'ImmersiveGoogleNativeAdCa
     assert pinned_name in binary, f'Missing 11.98 immersive layout marker: {pinned_name!r}'
 for key in ('hide_money_sidebar', 'hide_news_sidebar', 'hide_jobs_sidebar'):
     assert re.search(r'@"key": @"' + key + r'", @"default": @YES', registry)
+for key in ('hide_premium_sidebar', 'hide_creator_studio_sidebar'):
+    assert re.search(r'@"key": @"' + key + r'", @"default": @NO', registry)
+assert re.search(r'@"key": @"show_bookmarks_sidebar", @"default": @YES', registry)
 assert 'animateRevealWithCompletion' not in (root / 'src/Hooks/AppLifecycle.x').read_text()
 assert '[BHTManager cleanCache]' not in (root / 'src/Hooks/AppLifecycle.x').read_text()
 assert 'tfn_vectorImageNamed' not in (root / 'src/Hooks/Theme.x').read_text()

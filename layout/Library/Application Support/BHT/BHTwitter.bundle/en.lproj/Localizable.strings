@@ -455,6 +455,12 @@
 "HIDE_NEWS_SIDEBAR_DETAIL" = "Hide the News entry in navigation. Restart the app after changing this setting.";
 "HIDE_JOBS_SIDEBAR_TITLE" = "Hide Jobs";
 "HIDE_JOBS_SIDEBAR_DETAIL" = "Hide the Jobs entry in navigation. Restart the app after changing this setting.";
+"HIDE_PREMIUM_SIDEBAR_TITLE" = "Hide Premium in the Sidebar";
+"HIDE_PREMIUM_SIDEBAR_DETAIL" = "Hide Premium or Premium+ without changing your subscription or benefits. Restart the app after changing this setting.";
+"HIDE_CREATOR_STUDIO_SIDEBAR_TITLE" = "Hide Creator Studio in the Sidebar";
+"HIDE_CREATOR_STUDIO_SIDEBAR_DETAIL" = "Only hide the Creator Studio sidebar entry. Restart the app after changing this setting.";
+"SHOW_BOOKMARKS_SIDEBAR_TITLE" = "Show a Separate Bookmarks Entry";
+"SHOW_BOOKMARKS_SIDEBAR_DETAIL" = "Open Bookmarks directly from the sidebar above History. All History tabs stay available. Restart the app after changing this setting.";
 
 "CLASSIC_LAUNCH_ANIMATION_TITLE" = "Classic launch animation";
 "CLASSIC_LAUNCH_ANIMATION_DETAIL" = "The bird briefly shrinks, then its expanding mask reveals the app. Restart after changing. Respects Reduce Motion.";

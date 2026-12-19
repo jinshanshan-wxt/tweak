@@ -457,6 +457,12 @@
 "HIDE_NEWS_SIDEBAR_DETAIL" = "隐藏导航中的 News 入口。修改后请重新启动应用。";
 "HIDE_JOBS_SIDEBAR_TITLE" = "隐藏职位入口";
 "HIDE_JOBS_SIDEBAR_DETAIL" = "隐藏导航中的职位入口。修改后请重新启动应用。";
+"HIDE_PREMIUM_SIDEBAR_TITLE" = "隐藏侧栏 Premium 入口";
+"HIDE_PREMIUM_SIDEBAR_DETAIL" = "隐藏侧栏的 Premium 或 Premium+，不会取消订阅或改变权益。修改后请重新启动应用。";
+"HIDE_CREATOR_STUDIO_SIDEBAR_TITLE" = "隐藏侧栏创作者工作室";
+"HIDE_CREATOR_STUDIO_SIDEBAR_DETAIL" = "只隐藏侧栏的创作者工作室入口。修改后请重新启动应用。";
+"SHOW_BOOKMARKS_SIDEBAR_TITLE" = "在侧栏单独显示收藏";
+"SHOW_BOOKMARKS_SIDEBAR_DETAIL" = "在历史上方显示收藏入口，点击直接打开收藏。历史中的收藏和喜欢仍然保留。修改后请重新启动应用。";
 "HIDE_MESSAGE_BUTTON_TITLE" = "隐藏推文上的私信按钮";
 "HIDE_MESSAGE_BUTTON_DETAIL" = "隐藏推文作者栏中的私信按钮，不影响正常收发私信。";
 

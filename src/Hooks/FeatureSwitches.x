@@ -6,6 +6,23 @@
 #import "HookHelpers.h"
 #import "Core/NFBSidebarPolicy.h"
 
+// Pinned 11.98 call sites. Match the framework, return address and BL opcode
+// so that shared account/navigation getters retain their original behavior
+// everywhere else, including on other app versions.
+static BOOL NFBIsDrawerCall(const void *returnPC, uintptr_t offset, uint32_t instruction) {
+    Dl_info image;
+    const char *suffix = "/T1Twitter.framework/T1Twitter";
+    if (!dladdr(returnPC, &image) || !image.dli_fbase || !image.dli_fname ||
+        (uintptr_t)returnPC != (uintptr_t)image.dli_fbase + offset) return NO;
+    size_t length = strlen(image.dli_fname), suffixLength = strlen(suffix);
+    if (length < suffixLength || strcmp(image.dli_fname + length - suffixLength, suffix)) return NO;
+    uint32_t actual;
+    memcpy(&actual, (const char *)returnPC - sizeof(actual), sizeof(actual));
+    return actual == instruction;
+}
+
+static __thread BOOL DashPanelIDQuery = NO;
+
 // While set, -isSubscribedTo: (below) reports the account's genuine
 // subscription state instead of the forced premium tiers, so paths that need
 // the real status can read through the unlock.
@@ -627,6 +644,15 @@ static NSNumber* FeatureSwitchOverrideValueForKey(NSString* key) {
 
 %hook TFNTwitterAccount
 
+- (BOOL)isDashHistoryFeedBookmarksEnabled {
+    // The sidebar builder uses this getter to *omit* its original Bookmarks
+    // row. The History page and the bookmark tap route must see the real flag.
+    if ([BHTSettings boolForKey:@"show_bookmarks_sidebar"] &&
+        NFBIsDrawerCall(__builtin_extract_return_addr(__builtin_return_address(0)),
+                        0x8a6d60, 0x9429c211)) return NO;
+    return %orig;
+}
+
 // Every account-level premium check funnels through -isSubscribedTo:
 // (isPremiumTierUser checks tiers 0/7/8, isVerifiedPremiumTierUser 0/8), so
 // forcing those tiers here unlocks premium from one stable seam.
@@ -697,6 +723,20 @@ static NSNumber* FeatureSwitchOverrideValueForKey(NSString* key) {
 %end
 
 %hook T1TabbedAppNavigation
+
+- (NSArray *)visiblePanelIDs {
+    // Some Swift refresh/initialization paths call the drawer updater directly,
+    // bypassing its ObjC entry. Scope their snapshot here as well.
+    BOOL saved = DashPanelIDQuery;
+    if (saved || !NFBIsDrawerCall(__builtin_extract_return_addr(__builtin_return_address(0)),
+                                 0x8a498c, 0x942b7c26)) return %orig;
+    DashPanelIDQuery = YES;
+    @try {
+        return %orig;
+    } @finally {
+        DashPanelIDQuery = saved;
+    }
+}
 
 // Opens the real subscription management flow; its premium check should see the
 // genuine status so a forced unlock stops here.
@@ -809,8 +849,6 @@ BOOL panelIsGenuinelyAvailable(long long panelID) {
 // state. Premium is claimed for a non-premium account, for whom it's just an
 // upsell.
 
-static __thread BOOL DashPanelIDQuery = NO;
-
 %hook T1DashContentController
 
 - (void)updateVisiblePanelIDs {
@@ -853,7 +891,10 @@ static __thread BOOL DashPanelIDQuery = NO;
     if (!AccountIsGenuinelyPremium()) {
         claim(@17);
     }
-    for (NSNumber *panelID in @[@18, @19, @22]) {
+    if (![BHTSettings boolForKey:@"show_bookmarks_sidebar"]) {
+        claim(@6);
+    }
+    for (NSNumber *panelID in @[@13, @17, @18, @19, @22]) {
         if ([BHTSettings boolForKey:NFBSidebarPreferenceForPanel(panelID.longLongValue)]) claim(panelID);
     }
 

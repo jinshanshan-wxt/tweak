@@ -2,6 +2,8 @@
 
 NSString *NFBSidebarPreferenceForPanel(long long panelID) {
     switch (panelID) {
+        case 13: return @"hide_creator_studio_sidebar";
+        case 17: return @"hide_premium_sidebar";
         case 18: return @"hide_jobs_sidebar";
         case 19: return @"hide_money_sidebar";
         case 22: return @"hide_news_sidebar";

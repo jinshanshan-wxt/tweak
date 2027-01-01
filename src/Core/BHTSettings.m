@@ -325,6 +325,12 @@ static NSDictionary<NSString*, NSDictionary*>* BHTSettingsPages(void) {
                 @"subtitleKey": @"MODERN_SETTINGS_CHAT_SUBTITLE",
                 @"settings": @[
                     @{
+                        @"key": @"native_chat_compatibility",
+                        @"default": @(isX1255),
+                        @"type": @"toggle",
+                        @"requiresRestart": @YES
+                    },
+                    @{
                         @"key": @"hide_typing_indicator",
                         @"default": @NO,
                         @"type": @"toggle"

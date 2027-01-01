@@ -1,4 +1,5 @@
 #import "MediaDownloads.h"
+#import "Core/NFBChatCompatibility.h"
 
 static BOOL IsVoiceMediaURL(NSURL* url) {
     if (url == nil) {
@@ -16,7 +17,7 @@ static BOOL IsVoiceMediaURL(NSURL* url) {
 }
 
 void CaptureVoiceURL(NSURL* url, NSString* source) {
-    if (![BHTSettings boolForKey:@"download_voice_messages"]) {
+    if (![BHTSettings boolForKey:@"download_voice_messages"] || NFBUseNativeChat()) {
         return;
     }
     BOOL kept = IsVoiceMediaURL(url);

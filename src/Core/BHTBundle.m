@@ -50,7 +50,8 @@
     // Fall back to English for settings added after a locale's last update.
     if ([localized isEqualToString:key] &&
         ([key hasPrefix:@"ACCOUNT_CREATION_DATE_"] || [key hasPrefix:@"SPLIT_PROFILE_MEDIA_TABS_"] ||
-         [key hasPrefix:@"FULLY_HIDE_GLASS_TAB_BAR_"])) {
+         [key hasPrefix:@"FULLY_HIDE_GLASS_TAB_BAR_"] ||
+         [key hasPrefix:@"NATIVE_CHAT_COMPATIBILITY_"])) {
         NSString* path = [self.mainBundle pathForResource:@"en" ofType:@"lproj"];
         NSBundle* english = path ? [NSBundle bundleWithPath:path] : nil;
         localized = [english localizedStringForKey:key value:key table:nil] ?: key;

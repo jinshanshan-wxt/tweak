@@ -157,6 +157,8 @@
 
 "MODERN_SETTINGS_CHAT_TITLE" = "Chat";
 "MODERN_SETTINGS_CHAT_SUBTITLE" = "Add features to the XChat interface.";
+"NATIVE_CHAT_COMPATIBILITY_TITLE" = "Use the original Chat interface";
+"NATIVE_CHAT_COMPATIBILITY_DETAIL" = "Turn off NeoFreeBird's Chat interface changes to check compatibility. Does not change your passcode or chat history.";
 "HIDE_TYPING_INDICATOR_TITLE" = "Hide typing indicator";
 "HIDE_TYPING_INDICATOR_DETAIL" = "Stop sending the \"typing...\" indicator to other people in chats.";
 "DOWNLOAD_VOICE_MESSAGES_TITLE" = "Download voice messages";

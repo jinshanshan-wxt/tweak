@@ -1,4 +1,5 @@
 #import "MediaDownloads.h"
+#import "Core/NFBChatCompatibility.h"
 
 %hook AVURLAsset
 - (id)initWithURL:(NSURL*)url options:(NSDictionary*)options {
@@ -27,7 +28,7 @@
 - (void)layoutSubviews {
     %orig;
 
-    if (![BHTSettings boolForKey:@"download_voice_messages"] ||
+    if (NFBUseNativeChat() || ![BHTSettings boolForKey:@"download_voice_messages"] ||
         VoiceDownloadLongPressRecognizer(self) != nil) {
         return;
     }

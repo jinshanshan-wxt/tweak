@@ -1,4 +1,7 @@
 #import "Chat.h"
+#import "Core/NFBChatCompatibility.h"
+
+%group ChatPresentationTweaks
 
 // MARK: - Hide typing indicator
 
@@ -8,6 +11,7 @@
     %orig(conversationID);
 }
 %end
+
 
 // MARK: - Tint chat buttons
 
@@ -102,3 +106,11 @@
 }
 
 %end
+
+%end
+
+%ctor {
+    if (!NFBUseNativeChat()) {
+        %init(ChatPresentationTweaks);
+    }
+}

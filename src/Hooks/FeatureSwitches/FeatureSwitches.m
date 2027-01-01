@@ -1,5 +1,6 @@
 #import "FeatureSwitches.h"
 #import "FeatureSwitchRules.h"
+#import "Core/NFBChatCompatibility.h"
 
 @interface BHTFeatureSwitchRule ()
 @property (nonatomic, copy, readwrite) NSSet<NSString*>* keys;
@@ -243,6 +244,9 @@ id BHTFeatureSwitchOverrideValue(NSString* key, BOOL reportGenuineTabGates,
 }
 
 id FeatureSwitchAnyOverrideForKey(NSString* key) {
+    if (NFBIsChatPresentationFlag(key) && NFBUseNativeChat()) {
+        return nil;
+    }
     return BHTFeatureSwitchOverrideValue(key, ReportGenuineTabGates,
                                          ^BOOL { return AccountIsGenuinelyPremium(); });
 }

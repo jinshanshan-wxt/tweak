@@ -151,6 +151,8 @@
 
 "MODERN_SETTINGS_CHAT_TITLE" = "聊天";
 "MODERN_SETTINGS_CHAT_SUBTITLE" = "為 XChat 介面新增功能。";
+"NATIVE_CHAT_COMPATIBILITY_TITLE" = "使用原生私訊介面";
+"NATIVE_CHAT_COMPATIBILITY_DETAIL" = "停用 NeoFreeBird 對私訊介面的修改，以排查相容性問題。不修改密碼或聊天記錄。";
 "HIDE_TYPING_INDICATOR_TITLE" = "隱藏正在輸入提示";
 "HIDE_TYPING_INDICATOR_DETAIL" = "在聊天室中停止向對方傳送「正在輸入…」的狀態提示。";
 "DOWNLOAD_VOICE_MESSAGES_TITLE" = "下載語音訊息";

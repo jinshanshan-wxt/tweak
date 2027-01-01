@@ -54,3 +54,6 @@ xcrun --sdk macosx clang -fobjc-arc -Isrc -framework Foundation \
     tests/ProfileMediaGroupsTests.m src/Hooks/Profile/ProfileMediaGroups.m \
     -o "$TEST_DIR/ProfileMediaGroupsTests"
 "$TEST_DIR/ProfileMediaGroupsTests"
+
+xcrun --sdk macosx clang -Isrc tests/GlassChromePolicyTests.c -o "$TEST_DIR/GlassChromePolicyTests"
+"$TEST_DIR/GlassChromePolicyTests"

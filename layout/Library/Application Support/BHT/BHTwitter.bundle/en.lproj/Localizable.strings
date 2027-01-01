@@ -15,6 +15,8 @@
 "HIDE_PREMIUM_OFFER_DETAIL" = "Remove the 'Get Verified' and 'Upgrade' buttons.";
 "NO_TAB_BAR_HIDING_TITLE" = "Keep the navigation bar visible";
 "NO_TAB_BAR_HIDING_DETAIL" = "Don't fade the navigation bar when you scroll.";
+"FULLY_HIDE_GLASS_TAB_BAR_TITLE" = "Fully hide the glass tab bar on scroll";
+"FULLY_HIDE_GLASS_TAB_BAR_DETAIL" = "Scrolling down hides the entire bar instead of leaving round buttons. Scroll back up to restore it.";
 "DISABLE_RTL_TITLE" = "Use left-to-right layout";
 "DISABLE_RTL_DETAIL" = "Force a a left-to-right layout, even for languages that are read from right-to-left.";
 "NO_FOCUS_LOST_TITLE" = "No focus lost";
@@ -68,7 +70,7 @@
 "HIDE_QUICK_COMPOSE_TITLE" = "Hide Quick Compose";
 "HIDE_QUICK_COMPOSE_DETAIL" = "Removes the Quick Compose button from the navigation bar (only on Liquid Glass).";
 "HIDE_TWEET_BUTTON_TITLE" = "Hide Tweet button";
-"HIDE_TWEET_BUTTON_DETAIL" = "Removes the Tweet button from the navigation bar.";
+"HIDE_TWEET_BUTTON_DETAIL" = "Hides the compose plus button in the bottom-right corner.";
 "HIDE_RETWEETS_TITLE" = "Hide retweets";
 "HIDE_RETWEETS_DETAIL" = "Hides retweets in your timeline.";
 "HIDE_AI_TWEETS_TITLE" = "Hide AI Tweets";

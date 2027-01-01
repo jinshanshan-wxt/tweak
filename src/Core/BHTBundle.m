@@ -47,9 +47,10 @@
 
 - (NSString*)localizedStringForKey:(NSString*)key {
     NSString* localized = [self.mainBundle localizedStringForKey:key value:key table:nil];
-    // Fall back to English for profile settings added after a locale's last update.
+    // Fall back to English for settings added after a locale's last update.
     if ([localized isEqualToString:key] &&
-        ([key hasPrefix:@"ACCOUNT_CREATION_DATE_"] || [key hasPrefix:@"SPLIT_PROFILE_MEDIA_TABS_"])) {
+        ([key hasPrefix:@"ACCOUNT_CREATION_DATE_"] || [key hasPrefix:@"SPLIT_PROFILE_MEDIA_TABS_"] ||
+         [key hasPrefix:@"FULLY_HIDE_GLASS_TAB_BAR_"])) {
         NSString* path = [self.mainBundle pathForResource:@"en" ofType:@"lproj"];
         NSBundle* english = path ? [NSBundle bundleWithPath:path] : nil;
         localized = [english localizedStringForKey:key value:key table:nil] ?: key;

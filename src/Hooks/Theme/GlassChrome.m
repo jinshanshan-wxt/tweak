@@ -20,6 +20,7 @@ _Static_assert(sizeof(NFB1251TabBarCollapse) == 32, "Unexpected 12.51 collapse l
 @end
 
 static NSHashTable<UIViewController*>* controllers;
+static NSHashTable<UIViewController*>* visibleConversations;
 static char opacityStateKey;
 
 static BOOL NFBBuildHasVerifiedGlassLayout(void) {
@@ -37,6 +38,31 @@ static BOOL NFBBuildHasVerifiedGlassLayout(void) {
 static UIView* NFBGlassView(id owner, const char* field) {
     id value = owner ? objectIvar(owner, field) : nil;
     return [value isKindOfClass:UIView.class] ? value : nil;
+}
+
+static UIWindow* NFBConversationWindow(UIViewController* conversation) {
+    // On a push, viewWillAppear can run before the conversation view is attached.
+    return conversation.viewIfLoaded.window ?: conversation.navigationController.viewIfLoaded.window ?:
+           conversation.parentViewController.viewIfLoaded.window;
+}
+
+static BOOL NFBHasVisibleConversationInWindow(UIWindow* window) {
+    if (!window) return NO;
+    for (UIViewController* conversation in visibleConversations) {
+        if (NFBConversationWindow(conversation) == window) return YES;
+    }
+    return NO;
+}
+
+void NFBSetChatConversationVisible(UIViewController* conversation, BOOL visible) {
+    if (!NFBBuildHasVerifiedGlassLayout()) return;
+    if (visible) {
+        if (!visibleConversations) visibleConversations = [NSHashTable weakObjectsHashTable];
+        [visibleConversations addObject:conversation];
+    } else {
+        [visibleConversations removeObject:conversation];
+    }
+    NFBUpdateActiveGlassChrome();
 }
 
 static void NFBApplyGlassOpacity(UIView* view, CGFloat factor) {
@@ -63,7 +89,8 @@ static void NFBApplyGlassOpacity(UIView* view, CGFloat factor) {
 }
 
 void NFBUpdateGlassChrome(UIViewController* controller) {
-    if (!NFBBuildHasVerifiedGlassLayout() || !controller.viewIfLoaded.window) return;
+    UIWindow* window = controller.viewIfLoaded.window;
+    if (!NFBBuildHasVerifiedGlassLayout() || !window) return;
     UIView* bar = NFBGlassView(controller, "barView");
     UIView* chrome = NFBGlassView(controller, "chromeContainer");
     UIView* hiddenChrome = NFBGlassView(controller, "hideContainer");
@@ -73,23 +100,27 @@ void NFBUpdateGlassChrome(UIViewController* controller) {
     if (!controllers) controllers = [NSHashTable weakObjectsHashTable];
     if (![controllers containsObject:controller]) [controllers addObject:controller];
 
-    CGFloat factor = 1;
     BOOL glass = NFBLiquidGlassEnabled();
     Ivar vertical = class_getInstanceVariable(object_getClass(controller), "isTabBarVertical");
     Ivar collapse = class_getInstanceVariable(object_getClass(bar), "appliedCollapse");
-    if (glass && vertical && collapse && [BHTSettings boolForKey:@"fully_hide_glass_tab_bar"]) {
-        const uint8_t* storage = (__bridge const void*)controller;
-        if (ivar_getOffset(vertical) >= 0 &&
-            (size_t)ivar_getOffset(vertical) < class_getInstanceSize(object_getClass(controller)) &&
-            !storage[ivar_getOffset(vertical)] && ivar_getOffset(collapse) >= 0 &&
+    const uint8_t* storage = (__bridge const void*)controller;
+    BOOL horizontal = vertical && ivar_getOffset(vertical) >= 0 &&
+        (size_t)ivar_getOffset(vertical) < class_getInstanceSize(object_getClass(controller)) &&
+        !storage[ivar_getOffset(vertical)];
+    BOOL hideForChat = horizontal && NFBHasVisibleConversationInWindow(window);
+    BOOL hideOnScroll = glass && horizontal && [BHTSettings boolForKey:@"fully_hide_glass_tab_bar"];
+    double morph = 0;
+    if (hideOnScroll && !hideForChat && collapse) {
+        if (ivar_getOffset(collapse) >= 0 &&
             class_getInstanceSize(object_getClass(bar)) >=
                 (size_t)ivar_getOffset(collapse) + sizeof(NFB1251TabBarCollapse)) {
             NFB1251TabBarCollapse value;
             const uint8_t* barStorage = (__bridge const void*)bar;
             memcpy(&value, barStorage + ivar_getOffset(collapse), sizeof(value));
-            factor = NFBGlassChromeOpacity(YES, value.morph);
+            morph = value.morph;
         }
     }
+    CGFloat factor = NFBGlassDockOpacity(hideForChat, hideOnScroll, morph);
 
     // Alpha is inherited: fade each independent root once, never a parent and its child.
     BOOL hiddenContainsChrome = hiddenChrome && hiddenChrome != chrome &&

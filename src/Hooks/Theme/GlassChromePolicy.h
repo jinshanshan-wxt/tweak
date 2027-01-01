@@ -12,3 +12,7 @@ static inline double NFBGlassChromeOpacity(bool enabled, double morph) {
     double visible = (0.30 - morph) / 0.28;
     return visible * visible * (3.0 - 2.0 * visible);
 }
+
+static inline double NFBGlassDockOpacity(bool hideForChat, bool hideOnScroll, double morph) {
+    return hideForChat ? 0.0 : NFBGlassChromeOpacity(hideOnScroll, morph);
+}

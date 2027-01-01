@@ -2,3 +2,4 @@
 
 void NFBUpdateGlassChrome(UIViewController* controller);
 void NFBUpdateActiveGlassChrome(void);
+void NFBSetChatConversationVisible(UIViewController* conversation, BOOL visible);

@@ -11,7 +11,7 @@ IMPORTS := $(addprefix -I,$(shell find $(FLEX_ROOT)/Classes -type d))
 TWEAK_NAME := libbhFLEX
 
 $(TWEAK_NAME)_FILES := $(SOURCES)
-$(TWEAK_NAME)_FRAMEWORKS := CoreGraphics UIKit ImageIO QuartzCore
+$(TWEAK_NAME)_FRAMEWORKS := CoreGraphics UIKit ImageIO QuartzCore AVFoundation SceneKit Security UserNotifications WebKit
 $(TWEAK_NAME)_LIBRARIES := sqlite3 z
 $(TWEAK_NAME)_CFLAGS := -fobjc-arc -w $(IMPORTS)
 $(TWEAK_NAME)_CCFLAGS := -std=gnu++11

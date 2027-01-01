@@ -482,7 +482,7 @@ static NSDictionary<NSString*, NSDictionary*>* BHTSettingsPages(void) {
                     },
                     @{
                         @"key": @"blue_launch_screen",
-                        @"default": @([BHTManager isTwitterBranded]),
+                        @"default": @(!isX1255 && [BHTManager isTwitterBranded]),
                         @"type": @"toggle"
                     }
                 ]

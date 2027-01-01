@@ -246,6 +246,8 @@
 "APP_ICON_TITLE" = "Change app icon";
 
 "CUSTOM_TAB_BAR_OPTION_TITLE" = "Edit navigation bar";
+"LIQUID_GLASS_TAB_BAR_TITLE" = "Liquid Glass tab bar (preview)";
+"LIQUID_GLASS_TAB_BAR_DETAIL" = "Use the system glass backdrop on the iPhone tab bar on iOS 26 or later. Tab layout and scrolling stay the same. Restart the app after changing this setting.";
 
 /*Layout*/
 "HIDE_SPACES_TITLE" = "Hide the Spaces bar";

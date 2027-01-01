@@ -60,6 +60,8 @@ static NSDictionary<NSString*, NSDictionary*>* BHTSettingsPages(void) {
                         @"action": @"showCustomTabBarVC:",
                         @"type": @"button"
                     },
+                    @{@"key": @"liquid_glass_tab_bar",
+                      @"default": @NO},
                     @{@"key": @"tab_bar_theming",
                       @"default": @NO},
                     @{@"key": @"restore_tab_labels",

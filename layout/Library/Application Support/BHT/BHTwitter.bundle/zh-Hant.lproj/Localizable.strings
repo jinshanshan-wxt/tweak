@@ -182,6 +182,8 @@
 "APP_ICON_TITLE" = "更換 App 圖示";
 
 "CUSTOM_TAB_BAR_OPTION_TITLE" = "自訂底部標籤欄位";
+"LIQUID_GLASS_TAB_BAR_TITLE" = "液態玻璃底部標籤列（測試）";
+"LIQUID_GLASS_TAB_BAR_DETAIL" = "在 iOS 26 或以上的 iPhone 使用系統玻璃材質，不更改標籤排列或捲動行為。變更後請重新啟動 App。";
 
 /*Layout*/
 "HIDE_SPACES_TITLE" = "隱藏音訊空間標籤列";

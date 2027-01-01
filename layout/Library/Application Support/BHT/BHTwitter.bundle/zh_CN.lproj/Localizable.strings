@@ -182,6 +182,8 @@
 "APP_ICON_TITLE" = "更换 App 图标";
 
 "CUSTOM_TAB_BAR_OPTION_TITLE" = "自定义标签栏";
+"LIQUID_GLASS_TAB_BAR_TITLE" = "液态玻璃底栏（测试）";
+"LIQUID_GLASS_TAB_BAR_DETAIL" = "在 iOS 26 及以上的 iPhone 上为底栏使用系统玻璃材质，不改变标签排列或滚动行为。修改后请重新启动应用。";
 
 /*Layout*/
 "HIDE_SPACES_TITLE" = "隐藏 Spaces 栏";

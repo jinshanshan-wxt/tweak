@@ -101,6 +101,7 @@ def main():
                     alternates.setdefault(name, entry)
         (app / 'Info.plist').write_bytes(plistlib.dumps(info2, fmt=plistlib.FMT_BINARY))
         assert info2['CFBundleShortVersionString'] == '11.98'
+        assert info2.get('UIDesignRequiresCompatibility') is True, 'Retain classic app-wide layout'
         assert info2['CFBundleVersion'] == info['CFBundleVersion']
         assert info2['CFBundleIdentifier'] == info['CFBundleIdentifier']
         old_icons = set(info['CFBundleIcons']['CFBundleAlternateIcons'])
@@ -178,6 +179,13 @@ def main():
             },
             'ios_26_plus_prefetch_workaround': True,
             'native_media_carousel_default': True,
+            'liquid_glass_tab_bar': {
+                'opt_in': True,
+                'runtime_material': 'UIGlassEffect',
+                'home_phone_tab_bar_only': True,
+                'system_compatibility_mode_unchanged': True,
+                'device_tested': False,
+            },
             'photo_double_tap_zoom': {
                 'max_relative_to_fitted_image': 2,
                 'native_focal_point_animation_and_reset': True,

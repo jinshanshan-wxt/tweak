@@ -28,11 +28,19 @@ assert all(f not in sources for f in ('ClassicLogin.x', 'ModernSettingsViewContr
 with zipfile.ZipFile(root / 'packages/base-11.98-stable.ipa') as archive:
     info = plistlib.loads(archive.read('Payload/Twitter.app/Info.plist'))
     assert info['CFBundleShortVersionString'] == '11.98'
+    assert info.get('UIDesignRequiresCompatibility') is True
     binary = archive.read(f'Payload/Twitter.app/{SIDEBAR_FRAMEWORK}')
     for selector in (b'toggleZoomAtPoint:animated:', b'_zoomAtPointInImageView:scale:', b'initialZoomScale'):
         assert selector + b'\0' in binary, f'Missing zoom selector: {selector!r}'
     assert struct.unpack_from('<I', binary, 0x407350) == (0x943dc8ec,), 'Native photo double-tap route'
     assert struct.unpack_from('<I', binary, 0x4e3524) == (0x1437e727,), 'Native animated focal zoom'
+    for selector in (b'_t1_layoutTabBar', b'_t1_updateBackground', b'tabBarBackgroundView',
+                     b'tabBarDivider', b'blurHandler'):
+        assert selector + b'\0' in binary, f'Missing classic tab bar selector: {selector!r}'
+    # The divider is a child of the tabs, whereas the old blur and tabs are
+    # siblings in the background container.
+    assert struct.unpack_from('<3I', binary, 0x265598) == (0xf8766a60, 0xf8776a62, 0x9441eb28)
+    assert struct.unpack_from('<3I', binary, 0x265ea0) == (0xf8756a60, 0xf8776a62, 0x9441e8e6)
     ordered_sidebar = order_sidebar_bookmarks(binary)
     for offset, stock, replacement in SLOT_INSTRUCTIONS:
         assert struct.unpack_from('<I', ordered_sidebar, offset) == (replacement,)
@@ -264,6 +272,11 @@ with tempfile.TemporaryDirectory(prefix='nfb-runtime-test-') as temp:
                     '-I' + str(root / 'src'), str(root / 'tests/photo_zoom.c'),
                     '-o', zoom_executable], check=True)
     subprocess.run([zoom_executable], check=True)
+    glass_executable = str(Path(temp) / 'glass-tab-test')
+    subprocess.run(['xcrun', 'clang', '-Wall', '-Wextra', '-Werror', '-framework', 'CoreGraphics',
+                    '-I' + str(root / 'src'), str(root / 'tests/glass_tab_bar.c'),
+                    '-o', glass_executable], check=True)
+    subprocess.run([glass_executable], check=True)
     mask = build_launch_asset(root / 'packages/classic-resource-pack.zip', Path(temp),
                               ipa_branding._ensure_resvg(Path(temp)))
     launch_executable = str(Path(temp) / 'launch-test')

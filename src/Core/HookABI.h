@@ -78,6 +78,8 @@ static const NFBHookABI NFBHookABIs[] = {
     {"T1StandardStatusAttachmentViewAdapter", "displayType", "Q", NO, 0, {NULL}},
     {"T1StatusPhotoEditorHandler", "photoEditorCanEditWithGrok:", "boolean", NO, 1, {"@"}},
     {"T1StatusViewInlineActionTapEventHandler", "performReplyActionWithAccount:event:controller:scribeContext:scribeElement:parameters:originalStatus:", "v", NO, 7, {"@", "@", "@", "@", "@", "@", "@"}},
+    {"T1TabBarViewController", "_t1_layoutTabBar", "v", NO, 0, {NULL}},
+    {"T1TabBarViewController", "_t1_updateBackground", "v", NO, 0, {NULL}},
     {"T1TabBarViewController", "setTabBarCollapseRatio:", "v", NO, 1, {"d"}},
     {"T1TabView", "_t1_updateImageViewAnimated:", "v", NO, 1, {"boolean"}},
     {"T1TabView", "_t1_updateTitleLabel", "v", NO, 0, {NULL}},

@@ -14,7 +14,7 @@
 "HIDE_PREMIUM_OFFER_TITLE" = "不显示 Twitter Blue 提示";
 "HIDE_PREMIUM_OFFER_DETAIL" = "移除“验证”和“升级”按钮。";
 "NO_TAB_BAR_HIDING_TITLE" = "始终显示标签栏";
-"NO_TAB_BAR_HIDING_DETAIL" = "滚动时不要隐藏标签栏。";
+"NO_TAB_BAR_HIDING_DETAIL" = "滚动时保持经典底栏可见。液态玻璃底栏由下方开关控制。";
 "FULLY_HIDE_GLASS_TAB_BAR_TITLE" = "滚动时完全隐藏液态玻璃底栏";
 "FULLY_HIDE_GLASS_TAB_BAR_DETAIL" = "向下浏览时隐藏整条底栏，不留下两个圆形按钮；反向滚动时平滑恢复。";
 "DISABLE_RTL_TITLE" = "使用从左到右布局";
@@ -406,3 +406,17 @@
 "COMPOSITION_COMPLETE_SENDING_TWEET_TOAST_NOTIFICATION_MESSAGE" = "你的回复已发送！";
 "DM_MESSAGE_ACTION_OPEN_GENERIC_TITLE" = "打开推文";
 "DISMISS_LABEL" = "关闭";
+"APP_ICON_LOADING_LABEL" = "正在加载应用图标";
+"CUSTOM_THEME_COLOR_LABEL" = "自定义颜色";
+"REPLY_SORT_RELEVANCE_LABEL" = "按相关性";
+"REPLY_SORT_RECENCY_LABEL" = "按最新";
+"REPLY_SORT_LIKES_LABEL" = "按点赞数";
+"SHOW_SCROLL_INDICATOR_DETAIL" = "浏览时保持滚动条可见。";
+"HIDE_SPACES_DETAIL" = "隐藏时间线顶部的音频空间栏。";
+"RESTORE_REFRESH_SOUNDS_DETAIL" = "下拉刷新时间线时播放音效。";
+"HIDE_GROK_ANALYZE_DETAIL" = "隐藏帖子上的 Grok 分析按钮。";
+"HIDE_GROK_SIDEBAR_DETAIL" = "隐藏侧边栏中的 Grok 入口。";
+"DISABLE_VIDEO_CAPTIONS_DETAIL" = "关闭视频的自动字幕。";
+"FORCE_TWEET_FULL_FRAME_DETAIL" = "在时间线中以更大的区域显示图片。";
+"DISABLE_IMMERSIVE_SCROLL_DETAIL" = "禁止在全屏视频流中滑动切换视频。";
+"DISABLE_SENSITIVE_TWEET_WARNINGS_DETAIL" = "在支持的帖子中隐藏敏感内容警告。";

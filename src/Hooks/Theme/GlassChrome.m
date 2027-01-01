@@ -46,10 +46,18 @@ static UIWindow* NFBConversationWindow(UIViewController* conversation) {
            conversation.parentViewController.viewIfLoaded.window;
 }
 
-static BOOL NFBHasVisibleConversationInWindow(UIWindow* window) {
-    if (!window) return NO;
+static BOOL NFBHasVisibleConversationInController(UIViewController* controller,
+                                                 UIWindow* window) {
+    UIView* host = controller.viewIfLoaded;
     for (UIViewController* conversation in visibleConversations) {
-        if (NFBConversationWindow(conversation) == window) return YES;
+        if (NFBConversationWindow(conversation) != window) continue;
+        for (UIViewController* ancestor = conversation; ancestor;
+             ancestor = ancestor.parentViewController) {
+            if (ancestor == controller) return YES;
+        }
+        // X can mount the conversation content before it has a controller parent.
+        UIView* view = conversation.viewIfLoaded ?: conversation.navigationController.viewIfLoaded;
+        if (view && [view isDescendantOfView:host]) return YES;
     }
     return NO;
 }
@@ -65,9 +73,14 @@ void NFBSetChatConversationVisible(UIViewController* conversation, BOOL visible)
     NFBUpdateActiveGlassChrome();
 }
 
-static void NFBApplyGlassOpacity(UIView* view, CGFloat factor) {
+static void NFBApplyGlassOpacity(UIView* view, CGFloat factor, BOOL nativeOwnsVisibility) {
     if (!view) return;
     NFBGlassChromeOpacityState* state = objc_getAssociatedObject(view, &opacityStateKey);
+    if (nativeOwnsVisibility && factor >= 1) {
+        // Leave the native transition alone. Keep the baseline so the dock can
+        // be restored afterwards even if X hid an ancestor instead of this view.
+        return;
+    }
     if (!state && factor >= 1) return;
     CGFloat current = view.alpha;
     if (!state) {
@@ -86,6 +99,22 @@ static void NFBApplyGlassOpacity(UIView* view, CGFloat factor) {
     if (factor >= 1) {
         objc_setAssociatedObject(view, &opacityStateKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     }
+}
+
+static void NFBApplyDockRoots(UIView* chrome, UIView* hiddenChrome, UIView* bar,
+                              CGFloat factor, BOOL nativeOwnsVisibility) {
+    // UIKit inherits alpha; apply the factor once, including if fields alias.
+    if (hiddenChrome == chrome || hiddenChrome == bar) hiddenChrome = nil;
+    if (bar == chrome) bar = nil;
+    BOOL chromeIsChild = (hiddenChrome && [chrome isDescendantOfView:hiddenChrome]) ||
+                         (bar && [chrome isDescendantOfView:bar]);
+    BOOL hideIsChild = [hiddenChrome isDescendantOfView:chrome] ||
+                       (bar && [hiddenChrome isDescendantOfView:bar]);
+    BOOL barIsChild = [bar isDescendantOfView:chrome] ||
+                      (hiddenChrome && [bar isDescendantOfView:hiddenChrome]);
+    NFBApplyGlassOpacity(chrome, chromeIsChild ? 1 : factor, nativeOwnsVisibility);
+    NFBApplyGlassOpacity(hiddenChrome, hideIsChild ? 1 : factor, nativeOwnsVisibility);
+    NFBApplyGlassOpacity(bar, barIsChild ? 1 : factor, nativeOwnsVisibility);
 }
 
 void NFBUpdateGlassChrome(UIViewController* controller) {
@@ -107,7 +136,7 @@ void NFBUpdateGlassChrome(UIViewController* controller) {
     BOOL horizontal = vertical && ivar_getOffset(vertical) >= 0 &&
         (size_t)ivar_getOffset(vertical) < class_getInstanceSize(object_getClass(controller)) &&
         !storage[ivar_getOffset(vertical)];
-    BOOL hideForChat = horizontal && NFBHasVisibleConversationInWindow(window);
+    BOOL hideForChat = horizontal && NFBHasVisibleConversationInController(controller, window);
     BOOL hideOnScroll = glass && horizontal && [BHTSettings boolForKey:@"fully_hide_glass_tab_bar"];
     double morph = 0;
     if (hideOnScroll && !hideForChat && collapse) {
@@ -120,22 +149,17 @@ void NFBUpdateGlassChrome(UIViewController* controller) {
             morph = value.morph;
         }
     }
-    CGFloat factor = NFBGlassDockOpacity(hideForChat, hideOnScroll, morph);
+    BOOL nativeOwnsVisibility = boolIvar(controller, "isBarHidden", NO) ||
+                               boolIvar(controller, "isKeyboardUp", NO);
+    CGFloat factor = NFBGlassDockOpacity(hideForChat, hideOnScroll, nativeOwnsVisibility, morph);
 
-    // Alpha is inherited: fade each independent root once, never a parent and its child.
-    BOOL hiddenContainsChrome = hiddenChrome && hiddenChrome != chrome &&
-                                [chrome isDescendantOfView:hiddenChrome];
-    NFBApplyGlassOpacity(chrome, hiddenContainsChrome ? 1 : factor);
-    NFBApplyGlassOpacity(hiddenChrome, hiddenChrome != chrome &&
-                         ![hiddenChrome isDescendantOfView:chrome] ? factor : 1);
-    BOOL barInChrome = [bar isDescendantOfView:chrome] ||
-                       (hiddenChrome && [bar isDescendantOfView:hiddenChrome]);
-    NFBApplyGlassOpacity(bar, barInChrome ? 1 : factor);
-    if (fab) {
+    NFBApplyDockRoots(chrome, hiddenChrome, bar, factor, nativeOwnsVisibility && !hideForChat);
+    if (fab && fab != chrome && fab != hiddenChrome && fab != bar) {
         BOOL fabInChrome = [fab isDescendantOfView:chrome] || [fab isDescendantOfView:bar] ||
                            (hiddenChrome && [fab isDescendantOfView:hiddenChrome]);
         BOOL hideCompose = glass && [BHTSettings boolForKey:@"hide_tweet_button"];
-        NFBApplyGlassOpacity(fab, hideCompose ? 0 : (fabInChrome ? 1 : factor));
+        NFBApplyGlassOpacity(fab, hideCompose ? 0 : (fabInChrome ? 1 : factor),
+                             nativeOwnsVisibility && !hideForChat);
     }
 }
 

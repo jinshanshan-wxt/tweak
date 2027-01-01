@@ -14,7 +14,7 @@
 "HIDE_PREMIUM_OFFER_TITLE" = "No Twitter Blue prompts";
 "HIDE_PREMIUM_OFFER_DETAIL" = "Remove the 'Get Verified' and 'Upgrade' buttons.";
 "NO_TAB_BAR_HIDING_TITLE" = "Keep the navigation bar visible";
-"NO_TAB_BAR_HIDING_DETAIL" = "Don't fade the navigation bar when you scroll.";
+"NO_TAB_BAR_HIDING_DETAIL" = "Keep the classic tab bar visible when scrolling. Does not control the Liquid Glass bar.";
 "FULLY_HIDE_GLASS_TAB_BAR_TITLE" = "Fully hide the glass tab bar on scroll";
 "FULLY_HIDE_GLASS_TAB_BAR_DETAIL" = "Hide the entire Liquid Glass tab bar while scrolling down, and bring the bar back smoothly when scrolling in the opposite direction.";
 "DISABLE_RTL_TITLE" = "Use left-to-right layout";
@@ -406,3 +406,17 @@
 "COMPOSITION_COMPLETE_SENDING_TWEET_TOAST_NOTIFICATION_MESSAGE" = "Your reply has been sent!";
 "DM_MESSAGE_ACTION_OPEN_GENERIC_TITLE" = "Open Tweet";
 "DISMISS_LABEL" = "Dismiss";
+"APP_ICON_LOADING_LABEL" = "Loading app icons";
+"CUSTOM_THEME_COLOR_LABEL" = "Custom color";
+"REPLY_SORT_RELEVANCE_LABEL" = "Relevance";
+"REPLY_SORT_RECENCY_LABEL" = "Recency";
+"REPLY_SORT_LIKES_LABEL" = "Likes";
+"SHOW_SCROLL_INDICATOR_DETAIL" = "Keep the scroll indicator visible while browsing.";
+"HIDE_SPACES_DETAIL" = "Hide the Spaces bar at the top of the timeline.";
+"RESTORE_REFRESH_SOUNDS_DETAIL" = "Play a sound when you pull to refresh the timeline.";
+"HIDE_GROK_ANALYZE_DETAIL" = "Hide the Grok analysis button on posts.";
+"HIDE_GROK_SIDEBAR_DETAIL" = "Hide the Grok entry in the sidebar.";
+"DISABLE_VIDEO_CAPTIONS_DETAIL" = "Turn off automatic video captions.";
+"FORCE_TWEET_FULL_FRAME_DETAIL" = "Show timeline images in a larger frame.";
+"DISABLE_IMMERSIVE_SCROLL_DETAIL" = "Stop swiping between videos in the full-screen video feed.";
+"DISABLE_SENSITIVE_TWEET_WARNINGS_DETAIL" = "Hide sensitive content warnings on posts where supported.";

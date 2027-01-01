@@ -48,3 +48,17 @@ xcrun --sdk macosx clang -fobjc-arc -Isrc -framework Foundation \
 
 xcrun --sdk macosx clang -Isrc tests/GlassChromePolicyTests.c -o "$TEST_DIR/GlassChromePolicyTests"
 "$TEST_DIR/GlassChromePolicyTests"
+
+xcrun --sdk macosx clang -fobjc-arc -Isrc -framework Foundation \
+    tests/ChineseLocaleTests.m src/Core/BHTLocale.m -o "$TEST_DIR/ChineseLocaleTests"
+"$TEST_DIR/ChineseLocaleTests"
+
+python3 - <<'PY'
+from check_localization import BUNDLE, parse
+master = parse(BUNDLE / "en.lproj/Localizable.strings")
+for locale in ("zh_CN", "zh-Hant"):
+    translated = parse(BUNDLE / f"{locale}.lproj/Localizable.strings")
+    missing = [key for key in master if not translated.get(key, "").strip()]
+    if missing:
+        raise SystemExit(f"{locale}: missing translations: {', '.join(missing)}")
+PY

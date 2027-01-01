@@ -200,13 +200,15 @@ static NSString* const kCustomSendSoundNameKey = @"custom_send_sound_name";
         "TFSLocalizable_TIMELINE_SORT_REPLIES_BY_RECENT",
         "TFSLocalizable_TIMELINE_SORT_REPLIES_BY_LIKED",
     };
-    static NSString* const fallbacks[] = {nil, @"Relevance", @"Recency", @"Likes"};
+    static NSString* const fallbacks[] = {nil, @"REPLY_SORT_RELEVANCE_LABEL",
+        @"REPLY_SORT_RECENCY_LABEL", @"REPLY_SORT_LIKES_LABEL"};
     if (sort <= 0 || sort > 3) {
         return [[BHTBundle sharedBundle] localizedStringForKey:@"GENERIC_OFF_LABEL"];
     }
     NSString* (*localized)(void) = dlsym(RTLD_DEFAULT, symbols[sort]);
-    NSString* label = localized ? localized() : nil;
-    return label.length > 0 ? label : fallbacks[sort];
+    NSString* label = [[BHTBundle sharedBundle] localizedStringForKey:fallbacks[sort]];
+    if (label.length && ![label isEqualToString:fallbacks[sort]]) return label;
+    return (localized ? localized() : nil) ?: label;
 }
 
 - (void)showReplySortPicker:(NSDictionary*)sender {

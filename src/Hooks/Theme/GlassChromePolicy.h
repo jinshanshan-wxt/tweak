@@ -13,6 +13,11 @@ static inline double NFBGlassChromeOpacity(bool enabled, double morph) {
     return visible * visible * (3.0 - 2.0 * visible);
 }
 
-static inline double NFBGlassDockOpacity(bool hideForChat, bool hideOnScroll, double morph) {
-    return hideForChat ? 0.0 : NFBGlassChromeOpacity(hideOnScroll, morph);
+// Full-screen/keyboard transitions are owned by X. Chat can still explicitly
+// suppress its dock, but scroll styling never overrides a native transition.
+static inline double NFBGlassDockOpacity(bool hideForChat, bool hideOnScroll,
+                                       bool nativeOwnsVisibility, double morph) {
+    if (hideForChat) return 0.0;
+    if (nativeOwnsVisibility) return 1.0;
+    return NFBGlassChromeOpacity(hideOnScroll, morph);
 }

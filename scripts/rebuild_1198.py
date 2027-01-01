@@ -178,6 +178,12 @@ def main():
             },
             'ios_26_plus_prefetch_workaround': True,
             'native_media_carousel_default': True,
+            'photo_double_tap_zoom': {
+                'max_relative_to_fitted_image': 2,
+                'native_focal_point_animation_and_reset': True,
+                'pinch_zoom_and_high_quality_loading_unchanged': True,
+                'device_tested': False,
+            },
             'native_carousel_warning_feature_gates_respect_preference': True,
             'twenty_photo_composer_experimental_opt_in': True,
             'media_carousel_and_twenty_photo_device_tested': False,

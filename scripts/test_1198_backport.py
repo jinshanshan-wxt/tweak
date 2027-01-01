@@ -29,6 +29,10 @@ with zipfile.ZipFile(root / 'packages/base-11.98-stable.ipa') as archive:
     info = plistlib.loads(archive.read('Payload/Twitter.app/Info.plist'))
     assert info['CFBundleShortVersionString'] == '11.98'
     binary = archive.read(f'Payload/Twitter.app/{SIDEBAR_FRAMEWORK}')
+    for selector in (b'toggleZoomAtPoint:animated:', b'_zoomAtPointInImageView:scale:', b'initialZoomScale'):
+        assert selector + b'\0' in binary, f'Missing zoom selector: {selector!r}'
+    assert struct.unpack_from('<I', binary, 0x407350) == (0x943dc8ec,), 'Native photo double-tap route'
+    assert struct.unpack_from('<I', binary, 0x4e3524) == (0x1437e727,), 'Native animated focal zoom'
     ordered_sidebar = order_sidebar_bookmarks(binary)
     for offset, stock, replacement in SLOT_INSTRUCTIONS:
         assert struct.unpack_from('<I', ordered_sidebar, offset) == (replacement,)
@@ -255,6 +259,11 @@ with tempfile.TemporaryDirectory(prefix='nfb-runtime-test-') as temp:
                     '-I' + str(root / 'src'), str(root / 'src/Core/NFBPhotoCapacity.m'),
                     str(root / 'tests/photo_capacity.m'), '-o', capacity_executable], check=True)
     subprocess.run([capacity_executable], check=True)
+    zoom_executable = str(Path(temp) / 'photo-zoom-test')
+    subprocess.run(['xcrun', 'clang', '-Wall', '-Wextra', '-Werror',
+                    '-I' + str(root / 'src'), str(root / 'tests/photo_zoom.c'),
+                    '-o', zoom_executable], check=True)
+    subprocess.run([zoom_executable], check=True)
     mask = build_launch_asset(root / 'packages/classic-resource-pack.zip', Path(temp),
                               ipa_branding._ensure_resvg(Path(temp)))
     launch_executable = str(Path(temp) / 'launch-test')

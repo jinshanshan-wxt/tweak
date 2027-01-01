@@ -109,6 +109,8 @@ static const NFBHookABI NFBHookABIs[] = {
     {"T1WebViewController", "initWithRootURL:account:shouldAuthenticate:shouldPresentAsNativePage:sourceStatus:scribeComponent:scribeParameters:", "@", NO, 7, {"@", "@", "boolean", "boolean", "@", "@", "@"}},
     {"T1WebViewController", "setCurrentURL:", "v", NO, 1, {"@"}},
     {"T1WebViewController", "updateConfiguration:", "@", NO, 1, {"@"}},
+    {"T1ZoomableImageView", "_zoomAtPointInImageView:scale:", "v", NO, 2, {"{CGPoint=", "d"}},
+    {"T1ZoomableImageView", "toggleZoomAtPoint:animated:", "v", NO, 2, {"{CGPoint=", "boolean"}},
     {"TAEColorSettings", "primaryColorOption", "q", NO, 0, {NULL}},
     {"TAEColorSettings", "setPrimaryColorOption:", "v", NO, 1, {"q"}},
     {"TAETwitterColorPaletteSettingInfo", "colorPalette", "@", NO, 0, {NULL}},

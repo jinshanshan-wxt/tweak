@@ -1,4 +1,5 @@
 #import "Profile.h"
+#import "ProfileMediaGroups.h"
 
 // MARK: - Copy profile info
 
@@ -85,9 +86,34 @@
 
 %end
 
-// MARK: - Show unrounded tweet/post count
+// MARK: - Profile media and unrounded tweet/post count
+
+@interface T1ProfileUserViewModel (NFBProfileMediaTabs)
+- (BOOL)shouldDisplayPhotosTab;
+- (BOOL)shouldDisplayVideosTab;
+@end
+
+@interface T1ProfileDisplayNormalMainContentProvider (NFBProfileMediaTabs)
+- (NSArray*)contentMainEntries;
+- (id)photoEntry;
+- (id)videoEntry;
+@end
 
 %hook T1ProfileDisplayNormalMainContentProvider
+
+- (NSArray*)contentMainEntries {
+    NSArray* entries = %orig;
+    if (![BHTSettings boolForKey:@"split_profile_media_tabs"] ||
+        ![self respondsToSelector:@selector(photoEntry)] ||
+        ![self respondsToSelector:@selector(videoEntry)]) return entries;
+
+    T1ProfileUserViewModel* model = self.viewModel;
+    if (![model respondsToSelector:@selector(shouldDisplayPhotosTab)] ||
+        ![model respondsToSelector:@selector(shouldDisplayVideosTab)] ||
+        !model.shouldDisplayPhotosTab || !model.shouldDisplayVideosTab) return entries;
+
+    return NFBSplitProfileMediaGroups(entries, self.photoEntry, self.videoEntry);
+}
 
 - (id)_tweetsSubtitle {
     id original = %orig;

@@ -15,6 +15,8 @@
 "HIDE_PREMIUM_OFFER_DETAIL" = "隱藏「取得認證」和「升級」按鈕。";
 "NO_TAB_BAR_HIDING_TITLE" = "總是顯示下方導覽列";
 "NO_TAB_BAR_HIDING_DETAIL" = "捲動時不隱藏導覽列（可能影響功能）。";
+"FULLY_HIDE_GLASS_TAB_BAR_TITLE" = "捲動時完全隱藏液態玻璃導覽列";
+"FULLY_HIDE_GLASS_TAB_BAR_DETAIL" = "往下瀏覽時隱藏整條導覽列，不留下兩個圓形按鈕；反向捲動時平滑恢復。";
 "DISABLE_RTL_TITLE" = "使用由左至右排版";
 "DISABLE_RTL_DETAIL" = "即使是由右至左（RTL）的語言，也強制使用由左至右（LTR）的版面配置。";
 "NO_FOCUS_LOST_TITLE" = "不遺失焦點";
@@ -64,7 +66,7 @@
 "HIDE_BLOCKED_RETWEETS_TITLE" = "隱藏受封鎖的轉推";
 "HIDE_BLOCKED_RETWEETS_DETAIL" = "若原推文作者已封鎖你，在時間軸中隱藏該則轉推。";
 "HIDE_TWEET_BUTTON_TITLE" = "隱藏發文按鈕";
-"HIDE_TWEET_BUTTON_DETAIL" = "從導覽列中移除發文按鈕。";
+"HIDE_TWEET_BUTTON_DETAIL" = "隱藏右下角的發文加號，也適用於液態玻璃。";
 "HIDE_RETWEETS_TITLE" = "隱藏轉推";
 "HIDE_RETWEETS_DETAIL" = "隱藏時間軸中的轉推。";
 "HIDE_AI_TWEETS_TITLE" = "隱藏 AI 推文";
@@ -139,6 +141,8 @@
 "HIDE_MESSAGE_BUTTON_TITLE" = "不顯示私訊按鈕";
 "HIDE_MESSAGE_BUTTON_DETAIL" = "隱藏推文中的「私訊」按鈕。";
 "SHOW_UNROUNDED_COUNTS_TITLE" = "顯示精確計數";
+"SPLIT_PROFILE_MEDIA_TABS_TITLE" = "分開顯示照片和影片";
+"SPLIT_PROFILE_MEDIA_TABS_DETAIL" = "當個人資料同時提供照片和影片時，分別顯示兩個分頁。";
 "SHOW_UNROUNDED_COUNTS_DETAIL" = "顯示跟隨者、正在跟隨和推文的精確數字，而不是四捨五入到最接近的千或百萬。";
 "RESTORE_FOLLOW_BUTTON_TITLE" = "不顯示訂閱按鈕";
 "RESTORE_FOLLOW_BUTTON_DETAIL" = "隱藏推文和個人檔案中的「訂閱」按鈕。";

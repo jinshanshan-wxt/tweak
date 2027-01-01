@@ -46,7 +46,15 @@
 }
 
 - (NSString*)localizedStringForKey:(NSString*)key {
-    return [self.mainBundle localizedStringForKey:key value:key table:nil];
+    NSString* localized = [self.mainBundle localizedStringForKey:key value:key table:nil];
+    if ([localized isEqualToString:key] &&
+        ([key hasPrefix:@"SPLIT_PROFILE_MEDIA_TABS_"] ||
+         [key hasPrefix:@"FULLY_HIDE_GLASS_TAB_BAR_"])) {
+        NSString* path = [self.mainBundle pathForResource:@"en" ofType:@"lproj"];
+        NSBundle* english = path ? [NSBundle bundleWithPath:path] : nil;
+        return [english localizedStringForKey:key value:key table:nil] ?: key;
+    }
+    return localized;
 }
 
 // Fetches one of Twitter's own strings, reusing the app's translations for

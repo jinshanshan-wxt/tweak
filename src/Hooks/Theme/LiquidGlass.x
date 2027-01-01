@@ -1,4 +1,5 @@
 #import "LiquidGlass.h"
+#import "GlassChrome.h"
 #import "../HookHelpers.h"
 
 %group GlassIconForeground
@@ -144,6 +145,11 @@
 
 %hook _TtC11XNavigation16TabBarController
 
+- (void)viewDidLayoutSubviews {
+    %orig;
+    NFBUpdateGlassChrome((UIViewController*)self);
+}
+
 - (void)viewDidLoad {
     %orig;
     [NSNotificationCenter.defaultCenter addObserver:self
@@ -167,6 +173,15 @@
         }
         [window layoutIfNeeded];
     });
+}
+
+%end
+
+%hook _TtCC11XNavigation17DisplayLinkDriverP33_DC9744A9B855F36B00902ED7FE8B664F5Proxy
+
+- (void)handleTick:(CADisplayLink*)link {
+    %orig;
+    NFBUpdateActiveGlassChrome();
 }
 
 %end

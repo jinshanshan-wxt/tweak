@@ -15,6 +15,8 @@
 "HIDE_PREMIUM_OFFER_DETAIL" = "Remove the 'Get Verified' and 'Upgrade' buttons.";
 "NO_TAB_BAR_HIDING_TITLE" = "Keep the navigation bar visible";
 "NO_TAB_BAR_HIDING_DETAIL" = "Don't fade the navigation bar when you scroll.";
+"FULLY_HIDE_GLASS_TAB_BAR_TITLE" = "Fully hide the glass tab bar on scroll";
+"FULLY_HIDE_GLASS_TAB_BAR_DETAIL" = "Hide the entire Liquid Glass tab bar while scrolling down, and bring the bar back smoothly when scrolling in the opposite direction.";
 "DISABLE_RTL_TITLE" = "Use left-to-right layout";
 "DISABLE_RTL_DETAIL" = "Force a a left-to-right layout, even for languages that are read from right-to-left.";
 "NO_FOCUS_LOST_TITLE" = "No focus lost";
@@ -62,7 +64,7 @@
 "HIDE_BLOCKED_RETWEETS_TITLE" = "Hide blocked retweets";
 "HIDE_BLOCKED_RETWEETS_DETAIL" = "Hide retweets of accounts who've blocked you.";
 "HIDE_TWEET_BUTTON_TITLE" = "Hide Tweet button";
-"HIDE_TWEET_BUTTON_DETAIL" = "Removes the Tweet button from the navigation bar.";
+"HIDE_TWEET_BUTTON_DETAIL" = "Hides the compose plus button, including in Liquid Glass.";
 "HIDE_RETWEETS_TITLE" = "Hide retweets";
 "HIDE_RETWEETS_DETAIL" = "Hides retweets in your timeline.";
 "HIDE_AI_TWEETS_TITLE" = "Hide AI Tweets";
@@ -137,6 +139,8 @@
 "HIDE_MESSAGE_BUTTON_TITLE" = "No Message button on Tweets";
 "HIDE_MESSAGE_BUTTON_DETAIL" = "Hides the Message button on Tweets.";
 "SHOW_UNROUNDED_COUNTS_TITLE" = "Show unrounded counts";
+"SPLIT_PROFILE_MEDIA_TABS_TITLE" = "Separate Photos and Videos";
+"SPLIT_PROFILE_MEDIA_TABS_DETAIL" = "Give Photos and Videos their own profile tabs when both are available.";
 "SHOW_UNROUNDED_COUNTS_DETAIL" = "Shows the exact number of followers, following, and tweets instead of rounding them to the nearest thousand or million.";
 "RESTORE_FOLLOW_BUTTON_TITLE" = "No Subscribe button";
 "RESTORE_FOLLOW_BUTTON_DETAIL" = "Hides the Subscribe button on Tweets and in profiles.";

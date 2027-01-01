@@ -85,4 +85,10 @@ runs:
     - name: Run Build Tests
       shell: bash
       working-directory: main
-      run: make clean && make SIDELOADED=1
+      run: |
+        make clean
+        if [[ "${NFB_KEEP_NATIVE_KEYCHAIN:-0}" == 1 ]]; then
+          make SIDELOADED=1 NO_SIDELOAD_FIX=1
+        else
+          make SIDELOADED=1
+        fi

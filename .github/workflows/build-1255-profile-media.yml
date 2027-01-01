@@ -30,6 +30,7 @@ jobs:
         env:
           THEOS: ${{ github.workspace }}/theos
           BUILD_DIR: ${{ github.workspace }}/ffmpeg-build
+          NFB_KEEP_NATIVE_KEYCHAIN: "1"
       - name: Upload compiled tweak (no base IPA)
         uses: actions/upload-artifact@v7
         with:
@@ -39,4 +40,3 @@ jobs:
             main/.theos/obj/debug/BHTwitter.dylib
             main/.theos/obj/debug/CallessKit.dylib
             main/.theos/obj/debug/libbhFLEX.dylib
-            main/.theos/obj/debug/zxPluginsInject.dylib

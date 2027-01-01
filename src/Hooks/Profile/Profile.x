@@ -1,4 +1,5 @@
 #import "Profile.h"
+#import "ProfileMediaGroups.h"
 
 // MARK: - Copy profile info
 
@@ -85,9 +86,37 @@
 
 %end
 
-// MARK: - Show unrounded tweet/post count
+// MARK: - X 12.55 profile media tabs and unrounded tweet/post count
+
+@interface T1ProfileDisplayNormalMainContentProvider (NFBProfileMediaTabs)
+- (id)photoEntry;
+- (id)videoEntry;
+@end
 
 %hook T1ProfileDisplayNormalMainContentProvider
+
+- (NSArray*)contentMainEntries {
+    NSArray* original = %orig;
+    static BOOL supportedVersion;
+    static dispatch_once_t onceToken;
+    dispatch_once(&onceToken, ^{
+        supportedVersion = [[NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleShortVersionString"]
+            isEqualToString:@"12.55"];
+    });
+    if (!supportedVersion || ![BHTSettings boolForKey:@"split_profile_media_tabs"] ||
+        ![self respondsToSelector:@selector(photoEntry)] ||
+        ![self respondsToSelector:@selector(videoEntry)]) {
+        return original;
+    }
+
+    T1ProfileUserViewModel* viewModel = self.viewModel;
+    if (![viewModel respondsToSelector:@selector(shouldDisplayPhotosTab)] ||
+        ![viewModel respondsToSelector:@selector(shouldDisplayVideosTab)] ||
+        ![viewModel shouldDisplayPhotosTab] || ![viewModel shouldDisplayVideosTab]) {
+        return original;
+    }
+    return NFBSplitProfileMediaGroups(original, self.photoEntry, self.videoEntry);
+}
 
 - (id)_tweetsSubtitle {
     id original = %orig;

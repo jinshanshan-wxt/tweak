@@ -151,9 +151,15 @@
 - (id)profileMoreActionsBaseActionItemsWithSender:(id)sender;
 @end
 
-// Hooked for unrounded tweet/post count
+@interface T1ProfileUserViewModel (NFBProfileMediaTabs)
+- (BOOL)shouldDisplayPhotosTab;
+- (BOOL)shouldDisplayVideosTab;
+@end
+
+// Hooked for profile media tabs and unrounded tweet/post count
 @interface T1ProfileDisplayNormalMainContentProvider : NSObject
 @property (retain, nonatomic) T1ProfileUserViewModel* viewModel;
+- (NSArray*)contentMainEntries;
 - (id)_tweetsSubtitle;
 @end
 

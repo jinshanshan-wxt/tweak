@@ -49,3 +49,8 @@ xcrun --sdk macosx clang -fobjc-arc -fblocks -Isrc -framework Foundation \
 xcrun --sdk macosx clang -fobjc-arc -Isrc -framework Foundation \
     tests/RetweetHydrationTests.m -o "$TEST_DIR/RetweetHydrationTests"
 "$TEST_DIR/RetweetHydrationTests"
+
+xcrun --sdk macosx clang -fobjc-arc -Isrc -framework Foundation \
+    tests/ProfileMediaGroupsTests.m src/Hooks/Profile/ProfileMediaGroups.m \
+    -o "$TEST_DIR/ProfileMediaGroupsTests"
+"$TEST_DIR/ProfileMediaGroupsTests"

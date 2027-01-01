@@ -4,8 +4,7 @@ set -Eeuo pipefail
 # Builds the ffmpeg stack in build/ from source:
 # FFmpeg + the ffmpeg-kit-next Objective-C wrapper (libffmpegkit),
 # compiled for iOS arm64 with the Xcode toolchain on macOS or cross-compiled
-# with the Theos toolchain on Linux. TLS comes from the system SecureTransport
-# backend, so no OpenSSL is needed.
+# with the Theos toolchain on Linux. HTTPS uses a statically linked OpenSSL.
 #
 # FFMPEG_TAG must match what the upstream submodule checkout expects
 # (scripts/source.sh in the submodule).
@@ -21,9 +20,9 @@ BUILD="${BUILD_DIR:-/tmp/nfb-ffmpeg-build}"
 
 if [[ "$(uname)" == "Darwin" ]]; then
     JOBS="$(sysctl -n hw.ncpu)"
-    SDK="$(xcrun --sdk iphoneos --show-sdk-path)"
-    CC_BIN="$(xcrun --sdk iphoneos -f clang)"
-    CXX_BIN="$(xcrun --sdk iphoneos -f clang++)"
+    SDK="${SDK:-$(xcrun --sdk iphoneos --show-sdk-path)}"
+    CC_BIN="$(xcrun -f clang)"
+    CXX_BIN="$(xcrun -f clang++)"
     AR_BIN="$(xcrun -f ar)"
     RANLIB_BIN="$(xcrun -f ranlib)"
     NM_BIN="$(xcrun -f nm)"
@@ -77,13 +76,15 @@ OPENSSL_SRC="$BUILD/openssl"
 OPENSSL_PREFIX="$BUILD/openssl-install"
 
 if [[ ! -f "$OPENSSL_PREFIX/lib/libssl.a" ]]; then
-    git clone --depth 1 https://github.com/openssl/openssl.git "$OPENSSL_SRC"
+    if [[ ! -d "$OPENSSL_SRC/.git" ]]; then
+        git clone --depth 1 --branch openssl-3.5.7 https://github.com/openssl/openssl.git "$OPENSSL_SRC"
+    fi
 
     pushd "$OPENSSL_SRC"
 
     export IPHONEOS_DEPLOYMENT_TARGET=15.0
 
-    ./Configure ios64-xcrun \
+    CC="$BUILD/bin/ios-clang" AR="$AR_BIN" RANLIB="$RANLIB_BIN" ./Configure ios64-xcrun \
         no-shared \
         no-tests \
         --prefix="$OPENSSL_PREFIX" \

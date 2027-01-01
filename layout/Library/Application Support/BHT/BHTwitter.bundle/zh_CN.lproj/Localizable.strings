@@ -139,6 +139,8 @@
 "HIDE_MESSAGE_BUTTON_TITLE" = "推文中不显示私信按钮";
 "HIDE_MESSAGE_BUTTON_DETAIL" = "隐藏推文中的私信按钮。";
 "SHOW_UNROUNDED_COUNTS_TITLE" = "显示精确计数";
+"SPLIT_PROFILE_MEDIA_TABS_TITLE" = "分开显示照片和视频";
+"SPLIT_PROFILE_MEDIA_TABS_DETAIL" = "在 X 12.55 中，当个人资料同时提供照片和视频时，将它们显示为两个独立标签页。";
 "SHOW_UNROUNDED_COUNTS_DETAIL" = "显示粉丝、关注和推文的精确数字，而不是四舍五入到最接近的千或百万。";
 "RESTORE_FOLLOW_BUTTON_TITLE" = "不显示订阅按钮";
 "RESTORE_FOLLOW_BUTTON_DETAIL" = "隐藏推文和个人资料中的订阅按钮。";

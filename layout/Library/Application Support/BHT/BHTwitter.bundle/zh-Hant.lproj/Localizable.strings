@@ -419,3 +419,5 @@
 "ACCOUNT_CREATION_DATE_NO_TIME" = "不顯示時間";
 "ACCOUNT_CREATION_DATE_24H" = "24 小時制";
 "ACCOUNT_CREATION_DATE_12H" = "12 小時制";
+"SPLIT_PROFILE_MEDIA_TABS_TITLE" = "分開顯示照片和影片";
+"SPLIT_PROFILE_MEDIA_TABS_DETAIL" = "在 X 12.55 中，當個人資料同時提供照片和影片時，將它們顯示為兩個獨立的分頁。";

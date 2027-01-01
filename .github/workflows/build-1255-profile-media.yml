@@ -1,0 +1,38 @@
+name: Build X 12.55 NeoFreeBird preview
+
+on:
+  push:
+    branches: [nfb-12.55-profile-media]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 55
+    steps:
+      - name: Check out preview source
+        uses: actions/checkout@v6
+        with:
+          path: main
+          submodules: recursive
+          persist-credentials: false
+      - name: Run regression tests
+        run: bash main/test.sh
+      - name: Build arm64 tweak and dependencies
+        uses: ./main/.github/actions/test-build
+        env:
+          THEOS: ${{ github.workspace }}/theos
+          BUILD_DIR: ${{ github.workspace }}/ffmpeg-build
+      - name: Upload compiled tweak (no base IPA)
+        uses: actions/upload-artifact@v7
+        with:
+          name: nfb-1255-tweak-${{ github.sha }}
+          if-no-files-found: error
+          path: |
+            main/.theos/obj/debug/BHTwitter.dylib
+            main/.theos/obj/debug/CallessKit.dylib
+            main/.theos/obj/debug/libbhFLEX.dylib
+            main/.theos/obj/debug/zxPluginsInject.dylib

@@ -13,6 +13,8 @@ static NSDictionary<NSString*, NSDictionary*>* BHTSettingsPages(void) {
     static NSDictionary<NSString*, NSDictionary*>* pages;
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
+        BOOL isX1255 = [[NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleShortVersionString"]
+            isEqualToString:@"12.55"];
         pages = @{
             @"general": @{
                 @"titleKey": @"MODERN_SETTINGS_LAYOUT_TITLE",
@@ -242,6 +244,10 @@ static NSDictionary<NSString*, NSDictionary*>* BHTSettingsPages(void) {
                 @"titleKey": @"MODERN_SETTINGS_PROFILES_TITLE",
                 @"subtitleKey": @"MODERN_SETTINGS_PROFILES_SUBTITLE",
                 @"settings": @[
+                    @{@"key": @"split_profile_media_tabs",
+                      @"default": @(isX1255),
+                      @"type": @"toggle",
+                      @"requiresRestart": @YES},
                     @{@"key": @"follow_confirm",
                       @"default": @NO,
                       @"type": @"toggle"},
@@ -514,7 +520,7 @@ static NSDictionary<NSString*, NSDictionary*>* BHTSettingsPages(void) {
                       @"default": @NO,
                       @"type": @"toggle"},
                     @{@"key": @"liquid_glass",
-                      @"default": @NO,
+                      @"default": @(isX1255),
                       @"type": @"toggle",
                       @"requiresRestart": @YES},
                     // X 12.46+ moves the glass tab bar into the iOS 27.1

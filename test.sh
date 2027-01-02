@@ -47,3 +47,6 @@ xcrun --sdk macosx clang -fobjc-arc -fblocks -Isrc -framework Foundation \
 "$TEST_DIR/DeferredResumeTests"
 
 python3 tests/Package1253FooterTests.py
+
+xcrun --sdk macosx clang -Isrc tests/PhotoZoomTests.c -o "$TEST_DIR/PhotoZoomTests"
+"$TEST_DIR/PhotoZoomTests"

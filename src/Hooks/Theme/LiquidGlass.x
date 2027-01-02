@@ -145,6 +145,11 @@
 
 %hook _TtC11XNavigation16TabBarController
 
+- (void)viewWillLayoutSubviews {
+    NFBUpdateGlassChrome((UIViewController*)self);
+    %orig;
+}
+
 - (void)viewDidLayoutSubviews {
     %orig;
     NFBUpdateGlassChrome((UIViewController*)self);
@@ -216,6 +221,7 @@
 %end
 
 %ctor {
+    NFBResolveGlassCollapseRenderer();
     %init;
     if (@available(iOS 26.0, *)) {
         SEL selector = @selector(_baseMultiplyColorWithImage:symbolConfiguration:shouldResolveDynamicColors:);

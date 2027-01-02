@@ -1,6 +1,8 @@
 #import "GlassChrome.h"
 #import "GlassChromePolicy.h"
 #import "../HookHelpers.h"
+#import <mach-o/dyld.h>
+#import <mach-o/loader.h>
 
 typedef struct {
     double scrub;
@@ -22,6 +24,7 @@ _Static_assert(sizeof(NFB1251TabBarCollapse) == 32, "Unexpected 12.51 collapse l
 static NSHashTable<UIViewController*>* controllers;
 static NSHashTable<UIViewController*>* visibleConversations;
 static char opacityStateKey;
+static void NFBRefreshPinnedStrip(UIView* bar);
 
 static BOOL NFBBuildHasVerifiedGlassLayout(void) {
     static BOOL supported;
@@ -38,6 +41,17 @@ static BOOL NFBBuildHasVerifiedGlassLayout(void) {
 static UIView* NFBGlassView(id owner, const char* field) {
     id value = owner ? objectIvar(owner, field) : nil;
     return [value isKindOfClass:UIView.class] ? value : nil;
+}
+
+static BOOL NFBReadGlassCollapse(UIView* bar, NFB1251TabBarCollapse* value) {
+    Class cls = object_getClass(bar);
+    Ivar collapse = class_getInstanceVariable(cls, "appliedCollapse");
+    if (!collapse) return NO;
+    ptrdiff_t offset = ivar_getOffset(collapse);
+    if (offset < 0 || class_getInstanceSize(cls) < (size_t)offset + sizeof(*value)) return NO;
+    const uint8_t* storage = (__bridge const void*)bar;
+    memcpy(value, storage + offset, sizeof(*value));
+    return YES;
 }
 
 static UIWindow* NFBConversationWindow(UIViewController* conversation) {
@@ -101,66 +115,118 @@ static void NFBApplyGlassOpacity(UIView* view, CGFloat factor, BOOL nativeOwnsVi
     }
 }
 
-static void NFBApplyDockRoots(UIView* chrome, UIView* hiddenChrome, UIView* bar,
-                              CGFloat factor, BOOL nativeOwnsVisibility) {
-    // UIKit inherits alpha; apply the factor once, including if fields alias.
-    if (hiddenChrome == chrome || hiddenChrome == bar) hiddenChrome = nil;
-    if (bar == chrome) bar = nil;
-    BOOL chromeIsChild = (hiddenChrome && [chrome isDescendantOfView:hiddenChrome]) ||
-                         (bar && [chrome isDescendantOfView:bar]);
-    BOOL hideIsChild = [hiddenChrome isDescendantOfView:chrome] ||
-                       (bar && [hiddenChrome isDescendantOfView:bar]);
-    BOOL barIsChild = [bar isDescendantOfView:chrome] ||
-                      (hiddenChrome && [bar isDescendantOfView:hiddenChrome]);
-    NFBApplyGlassOpacity(chrome, chromeIsChild ? 1 : factor, nativeOwnsVisibility);
-    NFBApplyGlassOpacity(hiddenChrome, hideIsChild ? 1 : factor, nativeOwnsVisibility);
-    NFBApplyGlassOpacity(bar, barIsChild ? 1 : factor, nativeOwnsVisibility);
-}
-
 void NFBUpdateGlassChrome(UIViewController* controller) {
     UIWindow* window = controller.viewIfLoaded.window;
     if (!NFBBuildHasVerifiedGlassLayout() || !window) return;
     UIView* bar = NFBGlassView(controller, "barView");
-    UIView* chrome = NFBGlassView(controller, "chromeContainer");
-    UIView* hiddenChrome = NFBGlassView(controller, "hideContainer");
     UIView* fab = NFBGlassView(objectIvar(controller, "accessoryCoordinator"), "fabGroup");
-    if (!bar || !chrome) return;
+    if (!bar) return;
 
     if (!controllers) controllers = [NSHashTable weakObjectsHashTable];
     if (![controllers containsObject:controller]) [controllers addObject:controller];
 
     BOOL glass = NFBLiquidGlassEnabled();
     Ivar vertical = class_getInstanceVariable(object_getClass(controller), "isTabBarVertical");
-    Ivar collapse = class_getInstanceVariable(object_getClass(bar), "appliedCollapse");
     const uint8_t* storage = (__bridge const void*)controller;
     BOOL horizontal = vertical && ivar_getOffset(vertical) >= 0 &&
         (size_t)ivar_getOffset(vertical) < class_getInstanceSize(object_getClass(controller)) &&
         !storage[ivar_getOffset(vertical)];
-    BOOL hideForChat = horizontal && NFBHasVisibleConversationInController(controller, window);
-    BOOL hideOnScroll = glass && horizontal && [BHTSettings boolForKey:@"fully_hide_glass_tab_bar"];
+    BOOL inConversation = NFBHasVisibleConversationInController(controller, window);
+    BOOL nativeOwnsVisibility = boolIvar(controller, "isBarHidden", NO) ||
+                               boolIvar(controller, "isKeyboardUp", NO);
+    NFBGlassDockMode mode = NFBGlassDockModeForContext(horizontal, glass, inConversation,
+        nativeOwnsVisibility, [BHTSettings boolForKey:@"no_tab_bar_hiding"]);
     double morph = 0;
-    if (hideOnScroll && !hideForChat && collapse) {
-        if (ivar_getOffset(collapse) >= 0 &&
-            class_getInstanceSize(object_getClass(bar)) >=
-                (size_t)ivar_getOffset(collapse) + sizeof(NFB1251TabBarCollapse)) {
-            NFB1251TabBarCollapse value;
-            const uint8_t* barStorage = (__bridge const void*)bar;
-            memcpy(&value, barStorage + ivar_getOffset(collapse), sizeof(value));
+    if (mode == NFBGlassDockPinned) {
+        NFBRefreshPinnedStrip(bar);
+    } else if (mode == NFBGlassDockScroll) {
+        NFB1251TabBarCollapse value;
+        if (NFBReadGlassCollapse(bar, &value)) {
             morph = value.morph;
         }
     }
-    BOOL nativeOwnsVisibility = boolIvar(controller, "isBarHidden", NO) ||
-                               boolIvar(controller, "isKeyboardUp", NO);
-    CGFloat factor = NFBGlassDockOpacity(hideForChat, hideOnScroll, nativeOwnsVisibility, morph);
-
-    NFBApplyDockRoots(chrome, hiddenChrome, bar, factor, nativeOwnsVisibility && !hideForChat);
-    if (fab && fab != chrome && fab != hiddenChrome && fab != bar) {
-        BOOL fabInChrome = [fab isDescendantOfView:chrome] || [fab isDescendantOfView:bar] ||
-                           (hiddenChrome && [fab isDescendantOfView:hiddenChrome]);
-        BOOL hideCompose = glass && [BHTSettings boolForKey:@"hide_tweet_button"];
-        NFBApplyGlassOpacity(fab, hideCompose ? 0 : (fabInChrome ? 1 : factor),
-                             nativeOwnsVisibility && !hideForChat);
+    CGFloat factor = NFBGlassDockOpacity(mode, morph);
+    // Never fade the shared chrome/hide containers: X puts conversation input,
+    // attachments and other bottom accessories alongside the tab strip there.
+    NFBApplyGlassOpacity(bar, factor, nativeOwnsVisibility && mode != NFBGlassDockConversation);
+    if (fab && fab != bar && ![bar isDescendantOfView:fab]) {
+        CGFloat fabFactor = NFBGlassPostButtonOpacity(inConversation, factor,
+            glass && [BHTSettings boolForKey:@"hide_tweet_button"], [fab isDescendantOfView:bar]);
+        NFBApplyGlassOpacity(fab, fabFactor, nativeOwnsVisibility && !inConversation);
     }
+}
+
+#if defined(__arm64__)
+// 12.51 XNavigation's Swift renderer takes d0/d1/w0/d2 plus self in x20.
+// Render only the strip's expanded pose, not shared keyboard/modal visibility.
+typedef void __attribute__((swiftcall)) NFBGlassCollapseRenderer(
+    double scrub, double morph, bool latched, double scale,
+    void* bar __attribute__((swift_context)));
+static NFBGlassCollapseRenderer* renderGlassCollapse;
+
+static void NFBRefreshPinnedStrip(UIView* bar) {
+    if (!renderGlassCollapse || ![bar isKindOfClass:objc_getClass("_TtC11XNavigation10TabBarView")]) {
+        return;
+    }
+    NFB1251TabBarCollapse state;
+    if (NFBReadGlassCollapse(bar, &state) &&
+        (state.scrub != 0 || state.morph != 0 || state.isLatched || state.scale != 1)) {
+        // The active display-link/layout pass reapplies this only if X moved the strip.
+        // Ordinary calls into the host renderer need no executable-memory patch.
+        renderGlassCollapse(0, 0, false, 1, (__bridge void*)bar);
+    }
+}
+
+static const void* NFBVerifiedCollapseEntry(const struct mach_header_64* image) {
+    static const size_t offset = 0x266dc54;
+    static const uint32_t expected[] = {0xd10303ff, 0x6d062beb, 0x6d0723e9, 0xa9085ff8};
+    static const uint8_t uuid[] = {
+        0x2d, 0x0c, 0xc6, 0xbf, 0x1c, 0xa9, 0x38, 0x8e,
+        0xb7, 0x70, 0xf4, 0x6d, 0xe7, 0xc4, 0x7f, 0x5e,
+    };
+    if (!image || image->magic != MH_MAGIC_64 || image->cputype != CPU_TYPE_ARM64) return NULL;
+    const uint8_t* cursor = (const uint8_t*)(image + 1);
+    const uint8_t* end = cursor + image->sizeofcmds;
+    BOOL matchedUUID = NO, textContainsEntry = NO;
+    for (uint32_t i = 0; i < image->ncmds; i++) {
+        if ((size_t)(end - cursor) < sizeof(struct load_command)) return NULL;
+        const struct load_command* cmd = (const struct load_command*)cursor;
+        if (cmd->cmdsize < sizeof(*cmd) || cmd->cmdsize > (size_t)(end - cursor)) return NULL;
+        if (cmd->cmd == LC_UUID && cmd->cmdsize == sizeof(struct uuid_command)) {
+            matchedUUID = memcmp(((const struct uuid_command*)cmd)->uuid, uuid, sizeof(uuid)) == 0;
+        } else if (cmd->cmd == LC_SEGMENT_64 && cmd->cmdsize >= sizeof(struct segment_command_64)) {
+            const struct segment_command_64* segment = (const struct segment_command_64*)cmd;
+            if (strncmp(segment->segname, "__TEXT", sizeof(segment->segname)) == 0) {
+                textContainsEntry = segment->vmaddr == 0 && segment->fileoff == 0 &&
+                    segment->filesize >= offset + sizeof(expected) &&
+                    segment->vmsize >= offset + sizeof(expected) &&
+                    (segment->initprot & VM_PROT_EXECUTE);
+            }
+        }
+        cursor += cmd->cmdsize;
+    }
+    if (!matchedUUID || !textContainsEntry) return NULL;
+    const uint8_t* entry = (const uint8_t*)image + offset;
+    return memcmp(entry, expected, sizeof(expected)) == 0 ? entry : NULL;
+}
+#else
+static void NFBRefreshPinnedStrip(__unused UIView* bar) {}
+#endif
+
+void NFBResolveGlassCollapseRenderer(void) {
+#if defined(__arm64__)
+    if (!NFBBuildHasVerifiedGlassLayout()) return;
+    static const char suffix[] = "/XServiceLibraries.framework/XServiceLibraries";
+    const size_t suffixLength = sizeof(suffix) - 1;
+    for (uint32_t i = 0, count = _dyld_image_count(); i < count; i++) {
+        const char* name = _dyld_get_image_name(i);
+        size_t length = name ? strlen(name) : 0;
+        if (length < suffixLength || strcmp(name + length - suffixLength, suffix) != 0) continue;
+        const struct mach_header_64* image = (const struct mach_header_64*)_dyld_get_image_header(i);
+        renderGlassCollapse = (NFBGlassCollapseRenderer*)NFBVerifiedCollapseEntry(image);
+        break;
+    }
+#endif
 }
 
 void NFBUpdateActiveGlassChrome(void) {

@@ -35,14 +35,14 @@ def build(base, tweak, bundle, output, commit):
     require(file_hash(base) == BASE_SHA256, "Input is not the pinned upstream 12.51 package.")
     require(not output.exists(), "Output already exists; use a new filename.")
     binary = tweak.read_bytes()
-    for marker in (b"fully_hide_glass_tab_bar", b"split_profile_media_tabs", commit[:7].encode()):
+    for marker in (b"no_tab_bar_hiding", b"appliedCollapse", b"split_profile_media_tabs", commit[:7].encode()):
         require(marker in binary, f"Unexpected UI tweak: missing {marker!r}")
 
     files = {DYLIB: binary}
     for lang in LOCATIONS:
         relative = f"{lang}.lproj/Localizable.strings"
         localized = (bundle / relative).read_bytes()
-        for marker in (b"FULLY_HIDE_GLASS_TAB_BAR_TITLE", b"SPLIT_PROFILE_MEDIA_TABS_TITLE"):
+        for marker in (b"NO_TAB_BAR_HIDING_TITLE", b"SPLIT_PROFILE_MEDIA_TABS_TITLE"):
             require(marker in localized, f"Missing {lang} localization: {marker!r}")
         files[APP + "BHTwitter.bundle/" + relative] = localized
 
@@ -65,6 +65,7 @@ def build(base, tweak, bundle, output, commit):
         APP + "Frameworks/zxPluginsInject.dylib",
         APP + "Frameworks/XChatSDK.framework/XChatSDK",
         APP + "Frameworks/XChatLibraries.framework/XChatLibraries",
+        APP + "Frameworks/XServiceLibraries.framework/XServiceLibraries",
     }
     with ZipFile(base) as source, ZipFile(output) as target:
         require(source.namelist() == target.namelist(), "Archive entry list changed.")

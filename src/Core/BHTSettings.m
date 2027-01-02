@@ -26,8 +26,6 @@ static NSDictionary<NSString*, NSDictionary*>* BHTSettingsPages(void) {
                       @"default": @YES},
                     @{@"key": @"no_tab_bar_hiding",
                       @"default": @YES},
-                    @{@"key": @"fully_hide_glass_tab_bar",
-                      @"default": @YES},
                     @{@"key": @"disable_rtl",
                       @"default": @NO},
                     @{@"key": @"no_focus_lost",

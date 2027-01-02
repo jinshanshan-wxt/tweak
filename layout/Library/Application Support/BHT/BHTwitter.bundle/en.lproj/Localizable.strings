@@ -14,9 +14,7 @@
 "HIDE_PREMIUM_OFFER_TITLE" = "No Twitter Blue prompts";
 "HIDE_PREMIUM_OFFER_DETAIL" = "Remove the 'Get Verified' and 'Upgrade' buttons.";
 "NO_TAB_BAR_HIDING_TITLE" = "Keep the navigation bar visible";
-"NO_TAB_BAR_HIDING_DETAIL" = "Keep the classic tab bar visible when scrolling. Does not control the Liquid Glass bar.";
-"FULLY_HIDE_GLASS_TAB_BAR_TITLE" = "Fully hide the glass tab bar on scroll";
-"FULLY_HIDE_GLASS_TAB_BAR_DETAIL" = "Hide the entire Liquid Glass tab bar while scrolling down, and bring the bar back smoothly when scrolling in the opposite direction.";
+"NO_TAB_BAR_HIDING_DETAIL" = "Keep the full tab bar visible while browsing. When off, the Liquid Glass bar hides entirely on scroll instead of leaving round buttons.";
 "DISABLE_RTL_TITLE" = "Use left-to-right layout";
 "DISABLE_RTL_DETAIL" = "Force a a left-to-right layout, even for languages that are read from right-to-left.";
 "NO_FOCUS_LOST_TITLE" = "No focus lost";

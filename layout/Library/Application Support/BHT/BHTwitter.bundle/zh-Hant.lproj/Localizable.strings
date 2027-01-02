@@ -14,9 +14,7 @@
 "HIDE_PREMIUM_OFFER_TITLE" = "不顯示 Blue 提示";
 "HIDE_PREMIUM_OFFER_DETAIL" = "隱藏「取得認證」和「升級」按鈕。";
 "NO_TAB_BAR_HIDING_TITLE" = "總是顯示下方導覽列";
-"NO_TAB_BAR_HIDING_DETAIL" = "捲動時保持經典導覽列可見。液態玻璃導覽列由下方開關控制。";
-"FULLY_HIDE_GLASS_TAB_BAR_TITLE" = "捲動時完全隱藏液態玻璃導覽列";
-"FULLY_HIDE_GLASS_TAB_BAR_DETAIL" = "往下瀏覽時隱藏整條導覽列，不留下兩個圓形按鈕；反向捲動時平滑恢復。";
+"NO_TAB_BAR_HIDING_DETAIL" = "瀏覽時保持完整導覽列可見。關閉後，液態玻璃導覽列會隨捲動整條隱藏，不保留圓形按鈕。";
 "DISABLE_RTL_TITLE" = "使用由左至右排版";
 "DISABLE_RTL_DETAIL" = "即使是由右至左（RTL）的語言，也強制使用由左至右（LTR）的版面配置。";
 "NO_FOCUS_LOST_TITLE" = "不遺失焦點";

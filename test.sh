@@ -40,3 +40,8 @@ xcrun --sdk macosx clang -fobjc-arc -fblocks -Isrc -framework Foundation \
     tests/ConversationOrderTests.m src/Hooks/ReplySorting/ConversationOrder.m \
     -o "$TEST_DIR/ConversationOrderTests"
 "$TEST_DIR/ConversationOrderTests"
+
+xcrun --sdk macosx clang -fobjc-arc -Isrc -framework Foundation \
+    tests/ChineseLocaleTests.m src/Core/BHTLocale.m -o "$TEST_DIR/ChineseLocaleTests"
+"$TEST_DIR/ChineseLocaleTests"
+python3 check_localization.py zh_CN zh-Hant

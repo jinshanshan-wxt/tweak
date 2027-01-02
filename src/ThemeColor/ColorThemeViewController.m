@@ -119,7 +119,8 @@ static UIColor* NativeAccentColor(NSUInteger option) {
     self.customSwatch.translatesAutoresizingMaskIntoConstraints = NO;
     self.customSwatch.colorID = kCustomAccentOption;
     self.customSwatch.isAccessibilityElement = YES;
-    self.customSwatch.accessibilityLabel = @"Custom color";
+    self.customSwatch.accessibilityLabel =
+        [[BHTBundle sharedBundle] localizedStringForKey:@"CUSTOM_THEME_COLOR_LABEL"];
     UIColor* customColor = [self storedCustomAccentColor] ?: [UIColor systemBlueColor];
     [self.customSwatch setSwatchColor:customColor];
     [self.customSwatch addTarget:self

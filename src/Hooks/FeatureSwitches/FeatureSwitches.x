@@ -1,6 +1,28 @@
 #import "FeatureSwitches.h"
+#import <dlfcn.h>
 
 static __thread NSUInteger NFBLiquidGlassInstallationDepth;
+
+#if defined(__arm64__)
+typedef void __attribute__((swiftcall)) NFBLiquidGlassGateSetter(bool enabled);
+
+static BOOL NFBApply1253LiquidGlassGate(void) {
+    NSBundle* bundle = NSBundle.mainBundle;
+    if (![[bundle objectForInfoDictionaryKey:@"CFBundleShortVersionString"] isEqual:@"12.53"] ||
+        ![[bundle objectForInfoDictionaryKey:@"CFBundleVersion"] isEqual:@"29"]) return NO;
+
+    // On this build the concrete static Swift setter reads only the Bool
+    // argument; the former ObjC installGateWithRedesignEnabled: is absent.
+    NFBLiquidGlassGateSetter* setter =
+        (NFBLiquidGlassGateSetter*)dlsym(RTLD_DEFAULT,
+            "$s11XAppearance10AppearanceC26setLiquidGlassRedesignGateyySbFZ");
+    if (!setter) return NO;
+    setter(NFBLiquidGlassEnabled());
+    return YES;
+}
+#else
+static BOOL NFBApply1253LiquidGlassGate(void) { return NO; }
+#endif
 
 // MARK: - Feature switch overrides
 
@@ -532,7 +554,9 @@ static __thread NSUInteger NFBLiquidGlassInstallationDepth;
         NFBLiquidGlassInstallationDepth--;
     }
 
-    // In 12.38 this selector got removed, so this is to prevent a crash
+    if (NFBApply1253LiquidGlassGate()) return;
+
+    // Retain the earlier API only for builds that actually implement it.
     SEL install = @selector(installGateWithRedesignEnabled:);
     if ([self respondsToSelector:install]) {
         ((void (*)(id, SEL, BOOL))objc_msgSend)(self, install, NFBLiquidGlassEnabled());
@@ -561,3 +585,8 @@ static __thread NSUInteger NFBLiquidGlassInstallationDepth;
 }
 
 %end
+
+%ctor {
+    %init;
+    NFBApply1253LiquidGlassGate();
+}

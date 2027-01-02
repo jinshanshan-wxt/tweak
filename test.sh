@@ -45,3 +45,5 @@ xcrun --sdk macosx clang -fobjc-arc -fblocks -Isrc -framework Foundation \
     tests/DeferredResumeTests.m src/Hooks/WebCreateTweet/DeferredResume.m \
     -o "$TEST_DIR/DeferredResumeTests"
 "$TEST_DIR/DeferredResumeTests"
+
+python3 tests/Package1253FooterTests.py

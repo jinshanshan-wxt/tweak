@@ -97,9 +97,6 @@ extern void BHTDimSettingDidChange(BOOL enabled);
         BHTBundle* bundle = [BHTBundle sharedBundle];
         NSString* messageKey = @"CUSTOM_TAB_BAR_UNAVAILABLE_MESSAGE";
         NSString* message = [bundle localizedStringForKey:messageKey];
-        if ([message isEqualToString:messageKey]) {
-            message = @"Custom tab bar customization isn't available in this version of the app.";
-        }
         UIAlertController* alert = [UIAlertController
             alertControllerWithTitle:[bundle localizedStringForKey:@"CUSTOM_TAB_BAR_SETTINGS_NAVIGATION_TITLE"]
                              message:message

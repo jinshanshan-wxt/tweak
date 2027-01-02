@@ -118,7 +118,8 @@ static NSString* AppIconDetailText(void) {
         [[UIActivityIndicatorView alloc] initWithActivityIndicatorStyle:
                                              UIActivityIndicatorViewStyleMedium];
     self.loadingIndicator.translatesAutoresizingMaskIntoConstraints = NO;
-    self.loadingIndicator.accessibilityLabel = @"Loading app icons";
+    self.loadingIndicator.accessibilityLabel =
+        [[BHTBundle sharedBundle] localizedStringForKey:@"APP_ICON_LOADING_LABEL"];
     [self.loadingView addSubview:self.loadingIndicator];
 
     [NSLayoutConstraint activateConstraints:@[

@@ -6,7 +6,7 @@
 //  Modified by: actuallyaridan at 27/04/2025
 //
 
-@import UIKit;
+#import <UIKit/UIKit.h>
 #import "Core/BHTManager.h"
 
 NS_ASSUME_NONNULL_BEGIN
